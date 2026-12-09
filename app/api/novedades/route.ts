@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient as createSessionClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { MOTIVOS_NOVEDAD } from "@/lib/novedades";
+import { requestOriginIsAllowed } from "@/lib/security/request-origin";
 
 async function obtenerActor(request?: NextRequest) {
   const session = await createSessionClient();
@@ -29,11 +30,6 @@ async function obtenerActor(request?: NextRequest) {
     }
   }
   return { actor: { id: user.id, rol, jefeAutenticadoId: rol === "JEFE" ? user.id : null } };
-}
-
-function origenPermitido(request: NextRequest) {
-  const origin = request.headers.get("origin");
-  return !origin || new URL(origin).origin === request.nextUrl.origin;
 }
 
 function errorServidor(error: unknown) {
@@ -98,7 +94,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  if (!origenPermitido(request)) return NextResponse.json({ error: "Origen de solicitud no permitido." }, { status: 403 });
+  if (!requestOriginIsAllowed(request)) return NextResponse.json({ error: "Origen de solicitud no permitido." }, { status: 403 });
   const auth = await obtenerActor(request);
   if ("response" in auth) return auth.response;
   if (auth.actor.rol === "JEFE") return NextResponse.json({ error: "El rol Jefe puede consultar y revisar novedades, pero no cargarlas." }, { status: 403 });
@@ -135,7 +131,7 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
-  if (!origenPermitido(request)) return NextResponse.json({ error: "Origen de solicitud no permitido." }, { status: 403 });
+  if (!requestOriginIsAllowed(request)) return NextResponse.json({ error: "Origen de solicitud no permitido." }, { status: 403 });
   const auth = await obtenerActor(request);
   if ("response" in auth) return auth.response;
   if (auth.actor.rol !== "JEFE") return actualizarNovedad(request, auth.actor);
@@ -195,7 +191,7 @@ async function actualizarNovedad(request: NextRequest, actor: { id: string; rol:
 }
 
 export async function DELETE(request: NextRequest) {
-  if (!origenPermitido(request)) return NextResponse.json({ error: "Origen de solicitud no permitido." }, { status: 403 });
+  if (!requestOriginIsAllowed(request)) return NextResponse.json({ error: "Origen de solicitud no permitido." }, { status: 403 });
   const auth = await obtenerActor(request);
   if ("response" in auth) return auth.response;
   if (auth.actor.rol === "JEFE") return NextResponse.json({ error: "Jefatura debe elegir el usuario que cargó la novedad." }, { status: 403 });

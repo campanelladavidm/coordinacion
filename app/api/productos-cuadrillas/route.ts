@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { requestOriginIsAllowed } from "@/lib/security/request-origin";
 
 const ROLES = ["COORDINADOR", "SUPERVISOR", "JEFE", "SOPORTE"];
 const EDITORES = ["SUPERVISOR", "JEFE"];
@@ -46,11 +47,6 @@ function errorResponse(cause: unknown) {
   return NextResponse.json({ error: message }, { status: message.includes("SUPABASE_SECRET_KEY") ? 503 : 500 });
 }
 
-function origenPermitido(request: NextRequest) {
-  const origin = request.headers.get("origin");
-  return !origin || new URL(origin).origin === request.nextUrl.origin;
-}
-
 export async function GET(request: NextRequest) {
   const auth = await actor(request);
   if ("response" in auth) return auth.response;
@@ -64,7 +60,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
-  if (!origenPermitido(request)) return NextResponse.json({ error: "Origen de solicitud no permitido." }, { status: 403 });
+  if (!requestOriginIsAllowed(request)) return NextResponse.json({ error: "Origen de solicitud no permitido." }, { status: 403 });
   const auth = await actor(request);
   if ("response" in auth) return auth.response;
   if (!EDITORES.includes(auth.rol)) return NextResponse.json({ error: "Solo Supervisor y Jefatura pueden cambiar estas opciones." }, { status: 403 });

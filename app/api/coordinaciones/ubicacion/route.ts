@@ -1,16 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { esEnlaceCortoMaps, normalizarUbicacionMaps } from "@/lib/maps/ubicacion";
+import { requestOriginIsAllowed } from "@/lib/security/request-origin";
 
 function hostGooglePermitido(host: string) {
   return host === "google.com" || host.endsWith(".google.com") || host === "goo.gl" || host.endsWith(".goo.gl");
 }
 
 export async function POST(request: NextRequest) {
-  const origin = request.headers.get("origin");
-  if (origin && new URL(origin).origin !== request.nextUrl.origin) {
-    return NextResponse.json({ error: "Origen de solicitud no permitido." }, { status: 403 });
-  }
+  if (!requestOriginIsAllowed(request)) return NextResponse.json({ error: "Origen de solicitud no permitido." }, { status: 403 });
 
   const supabase = await createClient();
   const [{ data: { user } }, { data: rol }] = await Promise.all([supabase.auth.getUser(), supabase.rpc("mi_rol")]);

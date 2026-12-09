@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient as createSessionClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { requestOriginIsAllowed } from "@/lib/security/request-origin";
 
 function errorServidor(error: unknown) {
   const mensaje = error instanceof Error ? error.message : "Ocurrió un error al administrar avisos.";
@@ -20,11 +21,6 @@ async function actorDe(request: NextRequest) {
     usuarioId = contextoId;
   }
   return { usuarioId };
-}
-
-function origenPermitido(request: NextRequest) {
-  const origin = request.headers.get("origin");
-  return !origin || new URL(origin).origin === request.nextUrl.origin;
 }
 
 export async function GET(request: NextRequest) {
@@ -57,7 +53,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  if (!origenPermitido(request)) return NextResponse.json({ error: "Origen de solicitud no permitido." }, { status: 403 });
+  if (!requestOriginIsAllowed(request)) return NextResponse.json({ error: "Origen de solicitud no permitido." }, { status: 403 });
   const auth = await actorDe(request);
   if ("response" in auth) return auth.response;
   try {
@@ -90,7 +86,7 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
-  if (!origenPermitido(request)) return NextResponse.json({ error: "Origen de solicitud no permitido." }, { status: 403 });
+  if (!requestOriginIsAllowed(request)) return NextResponse.json({ error: "Origen de solicitud no permitido." }, { status: 403 });
   const auth = await actorDe(request);
   if ("response" in auth) return auth.response;
   try {

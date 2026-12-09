@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextRequest, NextResponse } from "next/server";
 import type { Database } from "@/types/database";
 import { getSupabasePublicEnv } from "@/lib/supabase/env";
+import { requestOriginIsAllowed } from "@/lib/security/request-origin";
 
 type AuthCookie = {
   name: string;
@@ -10,10 +11,7 @@ type AuthCookie = {
 };
 
 export async function POST(request: NextRequest) {
-  const origin = request.headers.get("origin");
-  if (origin && new URL(origin).origin !== request.nextUrl.origin) {
-    return NextResponse.json({ error: "Solicitud de acceso no válida." }, { status: 403 });
-  }
+  if (!requestOriginIsAllowed(request)) return NextResponse.json({ error: "Solicitud de acceso no válida." }, { status: 403 });
 
   let credentials: { email?: unknown; password?: unknown };
   try {

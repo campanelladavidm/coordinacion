@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { wikiContentLength, wikiPlainText, WIKI_RICH_PREFIX } from "@/components/wiki/wiki-content";
+import { requestOriginIsAllowed } from "@/lib/security/request-origin";
 
 const ROLES = ["COORDINADOR", "SUPERVISOR", "JEFE", "SOPORTE"];
 const SECTORES = ["Coordinación", "Soporte", "Supervisión", "Jefatura"];
@@ -54,11 +55,6 @@ function jsonError(error: unknown) {
   return NextResponse.json({ error: message }, { status });
 }
 
-function permitted(request: NextRequest) {
-  const origin = request.headers.get("origin");
-  return !origin || new URL(origin).origin === request.nextUrl.origin;
-}
-
 async function saveImage(admin: ReturnType<typeof createAdminClient>, file: FormDataEntryValue | null) {
   if (!(file instanceof File) || file.size === 0) return null;
   if (file.size > MAX_IMAGE_BYTES) throw new Error("La imagen debe pesar hasta 5 MB.");
@@ -94,7 +90,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  if (!permitted(request)) return NextResponse.json({ error: "Origen de solicitud no permitido." }, { status: 403 });
+  if (!requestOriginIsAllowed(request)) return NextResponse.json({ error: "Origen de solicitud no permitido." }, { status: 403 });
   const auth = await actor(request);
   if ("response" in auth) return auth.response;
   try {
@@ -114,7 +110,7 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
-  if (!permitted(request)) return NextResponse.json({ error: "Origen de solicitud no permitido." }, { status: 403 });
+  if (!requestOriginIsAllowed(request)) return NextResponse.json({ error: "Origen de solicitud no permitido." }, { status: 403 });
   const auth = await actor(request);
   if ("response" in auth) return auth.response;
   try {
@@ -145,7 +141,7 @@ export async function PATCH(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  if (!permitted(request)) return NextResponse.json({ error: "Origen de solicitud no permitido." }, { status: 403 });
+  if (!requestOriginIsAllowed(request)) return NextResponse.json({ error: "Origen de solicitud no permitido." }, { status: 403 });
   const auth = await actor(request);
   if ("response" in auth) return auth.response;
   try {

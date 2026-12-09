@@ -7,6 +7,7 @@ import { PageHeading } from "@/components/ui/page-heading";
 import { NuevaCoordinacionDialog } from "@/components/coordinaciones/nueva-coordinacion-dialog";
 import type { NuevaCoordinacionDefaults } from "@/components/coordinaciones/nueva-coordinacion-form";
 import { nombreDe } from "@/lib/demo-data/catalogs";
+import { copyToClipboard } from "@/lib/copy-to-clipboard";
 import { normalizarUbicacionMaps } from "@/lib/maps/ubicacion";
 import {
   useCoordinacionesDemo,
@@ -320,7 +321,7 @@ export function CoordinacionesDelDia({ fecha, tituloFecha }: { fecha: string; ti
       .map((coordinacion) => coordinacion.ticket.trim())
       .filter(Boolean);
     try {
-      await navigator.clipboard.writeText(tickets.join(","));
+      await copyToClipboard(tickets.join(","));
       setCuadrillaCopiada(cuadrillaId);
       window.setTimeout(() => setCuadrillaCopiada((actual) => actual === cuadrillaId ? null : actual), 1400);
     } catch {
@@ -335,7 +336,7 @@ export function CoordinacionesDelDia({ fecha, tituloFecha }: { fecha: string; ti
     if (tickets.length === 0) return;
 
     try {
-      await navigator.clipboard.writeText(tickets.join(","));
+      await copyToClipboard(tickets.join(","));
       setSeleccionCopiada(true);
       window.setTimeout(() => setSeleccionCopiada(false), 1400);
     } catch {

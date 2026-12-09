@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient as createSessionClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { requestOriginIsAllowed } from "@/lib/security/request-origin";
 
 type Actor = { id: string };
 
@@ -12,11 +13,6 @@ async function autorizarJefe(): Promise<{ actor: Actor } | { response: NextRespo
   if (rolError) return { response: NextResponse.json({ error: "No se pudo validar tu rol." }, { status: 503 }) };
   if (rol !== "JEFE") return { response: NextResponse.json({ error: "Solo un Jefe puede administrar usuarios." }, { status: 403 }) };
   return { actor: { id: user.id } };
-}
-
-function origenPermitido(request: NextRequest) {
-  const origin = request.headers.get("origin");
-  return !origin || new URL(origin).origin === request.nextUrl.origin;
 }
 
 function errorServidor(error: unknown) {
@@ -71,7 +67,7 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
-  if (!origenPermitido(request)) return NextResponse.json({ error: "Origen de solicitud no permitido." }, { status: 403 });
+  if (!requestOriginIsAllowed(request)) return NextResponse.json({ error: "Origen de solicitud no permitido." }, { status: 403 });
   const auth = await autorizarJefe();
   if ("response" in auth) return auth.response;
 
@@ -132,7 +128,7 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
-  if (!origenPermitido(request)) return NextResponse.json({ error: "Origen de solicitud no permitido." }, { status: 403 });
+  if (!requestOriginIsAllowed(request)) return NextResponse.json({ error: "Origen de solicitud no permitido." }, { status: 403 });
   const auth = await autorizarJefe();
   if ("response" in auth) return auth.response;
 
@@ -184,7 +180,7 @@ export async function PATCH(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  if (!origenPermitido(request)) return NextResponse.json({ error: "Origen de solicitud no permitido." }, { status: 403 });
+  if (!requestOriginIsAllowed(request)) return NextResponse.json({ error: "Origen de solicitud no permitido." }, { status: 403 });
   const auth = await autorizarJefe();
   if ("response" in auth) return auth.response;
 

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { PENDIENTE_CATEGORIAS, type PendienteCategoria } from "@/lib/pendientes-catalogo";
+import { requestOriginIsAllowed } from "@/lib/security/request-origin";
 
 const ROLES = ["COORDINADOR", "SUPERVISOR", "JEFE", "SOPORTE"];
 const CATEGORY_IDS = new Set<string>(PENDIENTE_CATEGORIAS.map((item) => item.id));
@@ -16,11 +17,6 @@ async function authenticatedUser() {
   if (roleError) return { response: NextResponse.json({ error: "No se pudo validar tu rol." }, { status: 503 }) };
   if (!role || !ROLES.includes(role)) return { response: NextResponse.json({ error: "No tenés permiso para acceder." }, { status: 403 }) };
   return { userId: user.id };
-}
-
-function permitted(request: NextRequest) {
-  const origin = request.headers.get("origin");
-  return !origin || new URL(origin).origin === request.nextUrl.origin;
 }
 
 function validDate(value: unknown): value is string {
@@ -71,7 +67,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PUT(request: NextRequest) {
-  if (!permitted(request)) return NextResponse.json({ error: "Origen de solicitud no permitido." }, { status: 403 });
+  if (!requestOriginIsAllowed(request)) return NextResponse.json({ error: "Origen de solicitud no permitido." }, { status: 403 });
   const auth = await authenticatedUser();
   if ("response" in auth) return auth.response;
   try {
@@ -97,7 +93,7 @@ export async function PUT(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  if (!permitted(request)) return NextResponse.json({ error: "Origen de solicitud no permitido." }, { status: 403 });
+  if (!requestOriginIsAllowed(request)) return NextResponse.json({ error: "Origen de solicitud no permitido." }, { status: 403 });
   const auth = await authenticatedUser();
   if ("response" in auth) return auth.response;
   try {
