@@ -40,6 +40,7 @@ type DemoContextValue = {
   crearCoordinacion: (coordinacion: NuevaCoordinacion) => Promise<void>;
   actualizarCoordinacion: (id: string, coordinacion: NuevaCoordinacion) => Promise<void>;
   asignarCoordinaciones: (ids: string[], cuadrillaId: string) => Promise<void>;
+  moverCoordinacionesAFecha: (ids: string[], fecha: string) => Promise<void>;
   moverCoordinacion: (id: string, tercerizadaId: string | null, cuadrillaId: string | null) => Promise<void>;
   eliminarCoordinacion: (id: string) => Promise<void>;
   reordenarCoordinaciones: (ids: string[]) => Promise<void>;
@@ -401,6 +402,22 @@ export function DemoDataProvider({ children }: { children: ReactNode }) {
       : item));
   }, [catalogos.cuadrillas, coordinaciones]);
 
+  const moverCoordinacionesAFecha = useCallback(async (ids: string[], fecha: string) => {
+    if (ids.length === 0) throw new Error("Seleccioná al menos un caso.");
+    if (!fecha) throw new Error("Elegí una fecha de destino.");
+    const supabase = createClient();
+    const { data, error: moverError } = await supabase.rpc("mover_coordinaciones_a_fecha", {
+      p_ids: ids,
+      p_fecha: fecha,
+    });
+    lanzarError(moverError);
+    const ordenes = new Map((data ?? []).map((fila) => [fila.coordinacion_id, fila.orden_nuevo] as const));
+    const idsSeleccionados = new Set(ids);
+    setCoordinaciones((actuales) => actuales.map((item) => idsSeleccionados.has(item.id)
+      ? { ...item, fecha, orden: ordenes.get(item.id) ?? item.orden }
+      : item));
+  }, []);
+
   const moverCoordinacion = useCallback(async (id: string, tercerizadaId: string | null, cuadrillaId: string | null) => {
     const anterior = coordinaciones.find((item) => item.id === id);
     if (!anterior) throw new Error("No se encontró la coordinación que querés mover.");
@@ -566,10 +583,10 @@ export function DemoDataProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo(() => ({
     coordinaciones, fechasConCoordinaciones, custodias, rangos, errorRangos, feriados, catalogos, rolDemo, rolAutenticado, usuarioActual, usuarioEnContexto, seleccionarUsuarioContexto,
-    ready, error, crearCoordinacion, actualizarCoordinacion, asignarCoordinaciones, moverCoordinacion, eliminarCoordinacion, reordenarCoordinaciones, crearSolicitudCustodia, eliminarSolicitudCustodia,
+    ready, error, crearCoordinacion, actualizarCoordinacion, asignarCoordinaciones, moverCoordinacionesAFecha, moverCoordinacion, eliminarCoordinacion, reordenarCoordinaciones, crearSolicitudCustodia, eliminarSolicitudCustodia,
     guardarRangos, guardarFeriado, quitarFeriado, guardarCatalogo,
   }), [coordinaciones, fechasConCoordinaciones, custodias, rangos, errorRangos, feriados, catalogos, rolDemo, rolAutenticado, usuarioActual, usuarioEnContexto, seleccionarUsuarioContexto, ready, error,
-    crearCoordinacion, actualizarCoordinacion, asignarCoordinaciones, moverCoordinacion, eliminarCoordinacion, reordenarCoordinaciones, crearSolicitudCustodia, eliminarSolicitudCustodia, guardarRangos, guardarFeriado, quitarFeriado, guardarCatalogo]);
+    crearCoordinacion, actualizarCoordinacion, asignarCoordinaciones, moverCoordinacionesAFecha, moverCoordinacion, eliminarCoordinacion, reordenarCoordinaciones, crearSolicitudCustodia, eliminarSolicitudCustodia, guardarRangos, guardarFeriado, quitarFeriado, guardarCatalogo]);
 
   return <DemoContext.Provider value={value}>{children}</DemoContext.Provider>;
 }

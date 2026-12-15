@@ -172,7 +172,7 @@ function RangoDialog({ fecha, onClose }: { fecha: string; onClose: () => void })
 }
 
 export function CoordinacionesDelDia({ fecha, tituloFecha }: { fecha: string; tituloFecha: string }) {
-  const { coordinaciones, custodias, rangos, catalogos, ready, actualizarCoordinacion, asignarCoordinaciones, moverCoordinacion, eliminarCoordinacion, reordenarCoordinaciones, eliminarSolicitudCustodia } = useCoordinacionesDemo();
+  const { coordinaciones, custodias, rangos, catalogos, ready, actualizarCoordinacion, asignarCoordinaciones, moverCoordinacionesAFecha, moverCoordinacion, eliminarCoordinacion, reordenarCoordinaciones, eliminarSolicitudCustodia } = useCoordinacionesDemo();
   const nombreTercerizada = (id: string | null) => catalogos.tercerizadas.find((opcion) => opcion.id === id)?.nombre ?? "Sin tercerizada";
   const nombreCuadrilla = (id: string | null) => catalogos.cuadrillas.find((opcion) => opcion.id === id)?.nombre ?? "Sin cuadrilla asignada";
   const [abierta, setAbierta] = useState<string | null>(null);
@@ -181,6 +181,7 @@ export function CoordinacionesDelDia({ fecha, tituloFecha }: { fecha: string; ti
   const [mostrarNuevaCoordinacion, setMostrarNuevaCoordinacion] = useState(false);
   const [seleccionMasiva, setSeleccionMasiva] = useState<{ fecha: string; ids: string[] }>({ fecha, ids: [] });
   const [cuadrillaDestinoId, setCuadrillaDestinoId] = useState("");
+  const [fechaDestinoMasiva, setFechaDestinoMasiva] = useState("");
   const [guardandoAsignacion, setGuardandoAsignacion] = useState(false);
   const [errorAsignacion, setErrorAsignacion] = useState("");
   const [avisoAsignacion, setAvisoAsignacion] = useState("");
@@ -283,12 +284,16 @@ export function CoordinacionesDelDia({ fecha, tituloFecha }: { fecha: string; ti
       ? (actuales.includes(id) ? actuales : [...actuales, id])
       : actuales.filter((actual) => actual !== id);
     setSeleccionMasiva({ fecha, ids: siguientes });
-    if (siguientes.length === 0) setCuadrillaDestinoId("");
+    if (siguientes.length === 0) {
+      setCuadrillaDestinoId("");
+      setFechaDestinoMasiva("");
+    }
   }
 
   function limpiarSeleccionMasiva() {
     setSeleccionMasiva({ fecha, ids: [] });
     setCuadrillaDestinoId("");
+    setFechaDestinoMasiva("");
     setErrorAsignacion("");
     setAvisoAsignacion("");
   }
@@ -318,6 +323,36 @@ export function CoordinacionesDelDia({ fecha, tituloFecha }: { fecha: string; ti
       setAvisoAsignacion(`${cantidad} ${cantidad === 1 ? "caso movido" : "casos movidos"} a ${cuadrillaDestino.nombre}.`);
     } catch (cause) {
       setErrorAsignacion(cause instanceof Error ? cause.message : "No se pudieron mover los casos.");
+    } finally {
+      setGuardandoAsignacion(false);
+    }
+  }
+
+  async function cambiarFechaSeleccionMasiva() {
+    if (casosSeleccionados.length === 0) {
+      setErrorAsignacion("Seleccioná al menos un caso.");
+      return;
+    }
+    if (!fechaDestinoMasiva) {
+      setErrorAsignacion("Elegí una fecha de destino.");
+      return;
+    }
+    if (fechaDestinoMasiva === fecha) {
+      setErrorAsignacion("Elegí una fecha distinta al día actual.");
+      return;
+    }
+
+    setGuardandoAsignacion(true);
+    setErrorAsignacion("");
+    setAvisoAsignacion("");
+    try {
+      const cantidad = casosSeleccionados.length;
+      await moverCoordinacionesAFecha(casosSeleccionados.map((caso) => caso.id), fechaDestinoMasiva);
+      const fechaFormateada = new Intl.DateTimeFormat("es-AR", { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${fechaDestinoMasiva}T12:00:00Z`));
+      limpiarSeleccionMasiva();
+      setAvisoAsignacion(`${cantidad} ${cantidad === 1 ? "caso movido" : "casos movidos"} al ${fechaFormateada}.`);
+    } catch (cause) {
+      setErrorAsignacion(cause instanceof Error ? cause.message : "No se pudieron cambiar de fecha los casos.");
     } finally {
       setGuardandoAsignacion(false);
     }
@@ -423,17 +458,27 @@ export function CoordinacionesDelDia({ fecha, tituloFecha }: { fecha: string; ti
   const gruposOrdenados = [...grupos.entries()].sort(([idA], [idB]) => compararGruposPorCatalogo(idA, idB, ordenTercerizadas, "sin-tercerizada"));
   const barraAsignacionMasiva = casosSeleccionados.length > 0 ? <div className="bulk-assignment-toolbar">
     <strong className="bulk-assignment-count">{casosSeleccionados.length} {casosSeleccionados.length === 1 ? "caso seleccionado" : "casos seleccionados"}</strong>
-    <label className="bulk-assignment-select">Mover a:
-      <select value={cuadrillaDestinoId} onChange={(event) => { setCuadrillaDestinoId(event.target.value); setErrorAsignacion(""); }} disabled={guardandoAsignacion}>
-        <option value="">Elegí una cuadrilla</option>
-        {cuadrillasActivas.map((cuadrilla) => <option key={cuadrilla.id} value={cuadrilla.id}>
-          {catalogos.tercerizadas.find((tercerizada) => tercerizada.id === cuadrilla.tercerizadaId)?.nombre ?? "Sin tercerizada"} · {cuadrilla.nombre}
-        </option>)}
-      </select>
-    </label>
-    <button className="button button-primary bulk-assignment-submit" type="button" disabled={guardandoAsignacion || !cuadrillaDestinoId} onClick={() => void asignarSeleccionMasiva()}>{guardandoAsignacion ? "Moviendo…" : "Mover casos"}</button>
-    <button className="button bulk-assignment-clear" type="button" disabled={guardandoAsignacion} onClick={limpiarSeleccionMasiva}>Limpiar selección</button>
-    <button className="button bulk-assignment-copy" type="button" disabled={guardandoAsignacion} onClick={() => void copiarTicketsSeleccionados()}>{seleccionCopiada ? "¡Copiados!" : "Copiar seleccionados"}</button>
+    <div className="bulk-assignment-group">
+      <label className="bulk-assignment-select"><span>Mover a cuadrilla</span>
+        <select value={cuadrillaDestinoId} onChange={(event) => { setCuadrillaDestinoId(event.target.value); setErrorAsignacion(""); }} disabled={guardandoAsignacion}>
+          <option value="">Elegí una cuadrilla</option>
+          {cuadrillasActivas.map((cuadrilla) => <option key={cuadrilla.id} value={cuadrilla.id}>
+            {catalogos.tercerizadas.find((tercerizada) => tercerizada.id === cuadrilla.tercerizadaId)?.nombre ?? "Sin tercerizada"} · {cuadrilla.nombre}
+          </option>)}
+        </select>
+      </label>
+      <button className="button button-primary bulk-assignment-submit" type="button" disabled={guardandoAsignacion || !cuadrillaDestinoId} onClick={() => void asignarSeleccionMasiva()}>{guardandoAsignacion ? "Moviendo…" : "Mover casos"}</button>
+    </div>
+    <div className="bulk-assignment-date-group">
+      <label className="bulk-assignment-date"><span>Cambiar fecha</span>
+        <input type="date" aria-label="Elegir fecha de destino" value={fechaDestinoMasiva} onChange={(event) => { setFechaDestinoMasiva(event.target.value); setErrorAsignacion(""); setAvisoAsignacion(""); }} disabled={guardandoAsignacion} />
+      </label>
+      <button className="button button-primary bulk-assignment-submit" type="button" disabled={guardandoAsignacion || !fechaDestinoMasiva} onClick={() => void cambiarFechaSeleccionMasiva()}>{guardandoAsignacion ? "Guardando…" : "Aplicar fecha"}</button>
+    </div>
+    <div className="bulk-assignment-utility">
+      <button className="button bulk-assignment-clear" type="button" disabled={guardandoAsignacion} onClick={limpiarSeleccionMasiva}>Limpiar selección</button>
+      <button className="button bulk-assignment-copy" type="button" disabled={guardandoAsignacion} onClick={() => void copiarTicketsSeleccionados()}>{seleccionCopiada ? "¡Copiados!" : "Copiar seleccionados"}</button>
+    </div>
   </div> : null;
 
   const renderListaCoordinaciones = (items: Coordinacion[]) => <div className="coordination-list">

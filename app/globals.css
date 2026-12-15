@@ -351,15 +351,22 @@ html[data-theme="light"] .notice-recipient-menu button.is-selected { background:
 .coordination-summary { border-radius: 6px; }
 .coordination-summary:hover { background: #102238; }
 .coordination-summary-selectable.coordination-summary-selected:hover { background: #102238; }
-.bulk-assignment-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 12px; margin: 10px 0 12px; border: 1px solid #263f59; border-radius: 8px; background: #0d1c2d; padding: 10px 12px; }
-.bulk-assignment-count { color: #dce9f6; font-size: 13px; font-weight: 650; }
-.bulk-assignment-select { display: inline-flex; min-width: min(100%, 310px); align-items: center; gap: 9px; color: #9fb3c8; font-size: 12px; }
-.bulk-assignment-select select { min-width: 0; height: 36px; flex: 1; border: 1px solid #2a4057; border-radius: 7px; outline: 0; background: #091523; padding: 0 10px; color: var(--text); }
+.bulk-assignment-toolbar { display: grid; grid-template-columns: max-content minmax(390px, 440px) max-content max-content; justify-content: start; align-items: center; gap: 8px 10px; margin: 9px 0 11px; border: 1px solid #263f59; border-radius: 9px; background: #0d1c2d; padding: 8px 10px; }
+.bulk-assignment-count { flex: 0 0 auto; border: 1px solid #294663; border-radius: 7px; background: #11273b; padding: 8px 10px; color: #dce9f6; font-size: 11px; font-weight: 650; white-space: nowrap; }
+.bulk-assignment-group { display: flex; min-width: 0; align-items: center; gap: 8px; }
+.bulk-assignment-select { display: flex; min-width: 0; flex: 1 1 auto; align-items: center; gap: 8px; color: #9fb3c8; font-size: 11px; white-space: nowrap; }
+.bulk-assignment-select span, .bulk-assignment-date span { flex: 0 0 auto; }
+.bulk-assignment-select select { width: 100%; min-width: 0; height: 35px; flex: 1 1 auto; border: 1px solid #2a4057; border-radius: 7px; outline: 0; background: #091523; padding: 0 9px; color: var(--text); }
 .bulk-assignment-select select:focus { border-color: #458fd4; }
-.bulk-assignment-submit { min-height: 36px; border-color: #56a7ff; background: #287fc0; box-shadow: 0 0 0 1px rgb(86 167 255 / 12%); }
+.bulk-assignment-date-group { display: flex; align-items: center; gap: 8px; }
+.bulk-assignment-date { display: flex; align-items: center; gap: 8px; color: #9fb3c8; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.bulk-assignment-date input { width: 170px; height: 35px; border: 1px solid #2a4057; border-radius: 7px; outline: 0; background: #091523; padding: 0 8px; color: var(--text); color-scheme: dark; }
+.bulk-assignment-date input:focus { border-color: #458fd4; }
+.bulk-assignment-utility { display: flex; flex: 0 0 auto; gap: 7px; }
+.bulk-assignment-submit { min-height: 35px; align-self: center; border-color: #56a7ff; background: #287fc0; box-shadow: 0 0 0 1px rgb(86 167 255 / 12%); white-space: nowrap; }
 .bulk-assignment-submit:hover { background: #3692d2; }
-.bulk-assignment-clear { min-height: 36px; }
-.bulk-assignment-copy { min-height: 36px; border-color: #315c7c; color: #a9d8ff; }
+.bulk-assignment-clear, .bulk-assignment-copy { min-height: 35px; white-space: nowrap; }
+.bulk-assignment-copy { border-color: #315c7c; color: #a9d8ff; }
 .bulk-assignment-copy:hover { border-color: #4d8bb8; background: #142b40; }
 .bulk-assignment-message { margin: 8px 0 12px; font-size: 12px; }
 .bulk-assignment-error { color: #f08b98; }
@@ -599,9 +606,12 @@ html[data-theme="light"] .state-confirmado { border-color: #a9d7c2; background: 
 html[data-theme="light"] .state-espera { border-color: #e5ce9d; background: #fff7e6; color: #80601f; }
 html[data-theme="light"] .state-cancelado, html[data-theme="light"] .state-rechazado { border-color: #e2b5bb; background: #fff0f1; color: #8f3944; }
 html[data-theme="light"] .bulk-assignment-toolbar { border-color: #d5e0e9; background: #f5f9fc; }
-html[data-theme="light"] .bulk-assignment-count { color: #2c4359; }
+html[data-theme="light"] .bulk-assignment-count { border-color: #d4e2ed; background: #eaf3fa; color: #2c4359; }
 html[data-theme="light"] .bulk-assignment-select { color: #526a80; }
 html[data-theme="light"] .bulk-assignment-select select { border-color: #cbd8e4; background: #fff; color: #263b50; }
+html[data-theme="light"] .bulk-assignment-date-group { border-color: #d5e0e9; }
+html[data-theme="light"] .bulk-assignment-date { color: #526a80; }
+html[data-theme="light"] .bulk-assignment-date input { border-color: #cbd8e4; background: #fff; color: #263b50; color-scheme: light; }
 html[data-theme="light"] .bulk-assignment-submit { border-color: #1772b8; background: #2386cf; }
 html[data-theme="light"] .bulk-assignment-submit:hover { background: #1678bf; }
 html[data-theme="light"] .bulk-assignment-copy { border-color: #9bbbd3; color: #226a9e; }
@@ -674,10 +684,17 @@ html[data-theme="light"] .rango-no-trabaja input { accent-color: #2876b2; }
   .rango-modal-card { padding: 16px; }
   .rango-row { grid-template-columns: minmax(0, 1fr) 125px; gap: 10px; }
   .rango-crew-name { grid-column: 1 / -1; }
-  .bulk-assignment-toolbar { align-items: stretch; }
-  .bulk-assignment-count, .bulk-assignment-select { width: 100%; }
-  .bulk-assignment-select { align-items: stretch; flex-direction: column; gap: 5px; }
-  .bulk-assignment-submit, .bulk-assignment-clear { flex: 1 1 auto; }
+  .bulk-assignment-toolbar { grid-template-columns: minmax(0, 1fr); align-items: stretch; }
+  .bulk-assignment-count, .bulk-assignment-group, .bulk-assignment-select, .bulk-assignment-date-group, .bulk-assignment-utility { width: 100%; }
+  .bulk-assignment-group { align-items: stretch; flex-direction: column; }
+  .bulk-assignment-select { align-items: stretch; flex-direction: column; gap: 6px; }
+  .bulk-assignment-select span { align-self: flex-start; }
+  .bulk-assignment-date-group { align-items: stretch; flex-direction: column; border-top: 1px solid #29415a; padding: 10px 0 0; }
+  .bulk-assignment-date { width: 100%; justify-content: space-between; }
+  .bulk-assignment-date input { width: 100%; }
+  .bulk-assignment-utility { flex-wrap: wrap; }
+  .bulk-assignment-group .bulk-assignment-submit, .bulk-assignment-date-group .bulk-assignment-submit { width: 100%; }
+  .bulk-assignment-clear, .bulk-assignment-copy { flex: 1 1 auto; }
   .coordination-summary { grid-template-columns: minmax(88px, 1fr) auto 18px; gap: 8px; }
   .coordination-ticket-cell { grid-column: 1; grid-row: 1; }
   .coordination-meta { grid-column: 1 / -1; grid-row: 2; }

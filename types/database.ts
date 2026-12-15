@@ -102,6 +102,7 @@ export type Database = {
       obtener_uso_base_datos_bytes: { Args: Record<string, never>; Returns: number };
       reordenar_coordinaciones: { Args: { p_ids: string[] }; Returns: undefined };
       asignar_coordinaciones_a_cuadrilla: { Args: { p_ids: string[]; p_cuadrilla_id: string }; Returns: undefined };
+      mover_coordinaciones_a_fecha: { Args: { p_ids: string[]; p_fecha: string }; Returns: { coordinacion_id: string; orden_nuevo: number }[] };
       radar_semanal: { Args: { p_semana_inicio: string }; Returns: { fecha: string; zona_id: string | null; zona: string; cantidad: number }[] };
       radar_categorias_semanal: { Args: { p_semana_inicio: string }; Returns: { fecha: string; categoria_id: string; categoria: string; cantidad: number }[] };
     };
