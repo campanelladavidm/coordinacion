@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, type ReactNode } from "react";
+import { Suspense, ViewTransition, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 
 function ActiveWorkspace({ children }: { children: ReactNode }) {
@@ -9,7 +9,9 @@ function ActiveWorkspace({ children }: { children: ReactNode }) {
 
   return (
     <div className={`workspace${isCalendar ? " is-calendar-workspace" : ""}`}>
-      <main className="main-content">{children}</main>
+      <ViewTransition key={pathname} name="app-page" share="auto" enter="auto" default="none">
+        <main className="main-content">{children}</main>
+      </ViewTransition>
     </div>
   );
 }

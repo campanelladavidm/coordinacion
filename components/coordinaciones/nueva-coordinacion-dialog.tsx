@@ -13,7 +13,7 @@ export function NuevaCoordinacionDialog({ fecha, coordinacionId, valoresIniciale
   }, [onClose]);
 
   return (
-    <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <div className="modal-backdrop nueva-coordinacion-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <section className="panel modal-card nueva-coordinacion-modal" role="dialog" aria-modal="true" aria-labelledby="nueva-coordinacion-dialog-title">
         <div className="modal-heading">
           <div><p className="eyebrow">Planificación del día</p><h2 id="nueva-coordinacion-dialog-title" className="modal-title">{coordinacionId ? "Editar coordinación" : "Cargar coordinación"}</h2></div>
