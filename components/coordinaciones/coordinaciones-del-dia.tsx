@@ -31,6 +31,15 @@ function normalizarBusqueda(valor: string) {
   return valor.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es");
 }
 
+function compararGruposPorCatalogo(idA: string, idB: string, orden: Map<string, number>, idSinAsignar: string) {
+  if (idA === idSinAsignar) return idB === idSinAsignar ? 0 : 1;
+  if (idB === idSinAsignar) return -1;
+  const indiceA = orden.get(idA);
+  const indiceB = orden.get(idB);
+  if (indiceA === undefined && indiceB === undefined) return idA.localeCompare(idB, "es");
+  return (indiceA ?? Number.MAX_SAFE_INTEGER) - (indiceB ?? Number.MAX_SAFE_INTEGER);
+}
+
 function DetalleCoordinacion({ coordinacion, onEditar }: { coordinacion: Coordinacion; onEditar: () => void }) {
   const { catalogos } = useCoordinacionesDemo();
   return (
@@ -409,6 +418,9 @@ export function CoordinacionesDelDia({ fecha, tituloFecha }: { fecha: string; ti
     const cuadrillasDeTercerizada = grupos.get(tercerizadaId)!;
     if (!cuadrillasDeTercerizada.has(cuadrilla.id)) cuadrillasDeTercerizada.set(cuadrilla.id, []);
   }
+  const ordenTercerizadas = new Map(catalogos.tercerizadas.map((tercerizada, indice) => [tercerizada.id, indice] as const));
+  const ordenCuadrillas = new Map(catalogos.cuadrillas.map((cuadrilla, indice) => [cuadrilla.id, indice] as const));
+  const gruposOrdenados = [...grupos.entries()].sort(([idA], [idB]) => compararGruposPorCatalogo(idA, idB, ordenTercerizadas, "sin-tercerizada"));
   const barraAsignacionMasiva = casosSeleccionados.length > 0 ? <div className="bulk-assignment-toolbar">
     <strong className="bulk-assignment-count">{casosSeleccionados.length} {casosSeleccionados.length === 1 ? "caso seleccionado" : "casos seleccionados"}</strong>
     <label className="bulk-assignment-select">Mover a:
@@ -472,6 +484,10 @@ export function CoordinacionesDelDia({ fecha, tituloFecha }: { fecha: string; ti
       <div className="metric-grid">
         {metrics.map((metric) => <article key={metric.label} className="panel metric-card"><div className="metric-label">{metric.label}</div><div className="metric-value">{ready ? metric.value : "…"}</div><div className="metric-percent">{ready ? porcentaje(metric.value, delDia.length) + "% del total" : "Cargando"}</div></article>)}
       </div>
+      <button className="coordi-bubble" type="button" onClick={() => setMostrarNuevaCoordinacion(true)} aria-label="Cargar coordinación nueva" title="Cargar coordinación nueva">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+        <span>Coordi</span>
+      </button>
       <div className="button-row">
         <button className="button button-primary" type="button" disabled={!ready} onClick={() => setMostrarRango(true)}>Rango</button>
         <button className="button button-primary" type="button" onClick={() => setMostrarCustodias(true)}>Custodias - Policías</button>
@@ -498,10 +514,10 @@ export function CoordinacionesDelDia({ fecha, tituloFecha }: { fecha: string; ti
       {barraAsignacionMasiva}
       {!ready ? <EmptyState title="Cargando coordinaciones" description="Un momento, estamos preparando los datos de demostración." /> : coordinacionesFiltradas.length === 0 && delDia.length > 0 ? <EmptyState title="No encontramos coincidencias" description="Probá con otro ticket, cliente, cuadrilla u otro dato de la coordinación." /> : delDia.length === 0 && rangosPlanificadosDelDia.length === 0 ? <EmptyState title="No hay coordinaciones para este día" description="Podés cargar una coordinación nueva con el botón de arriba." icon="＋" onIconClick={() => setMostrarNuevaCoordinacion(true)} iconActionLabel="Cargar coordinación nueva" /> : (
         <div className="daily-groups">
-          {[...grupos.entries()].map(([tercerizadaId, cuadrillasDeTercerizada]) => (
+          {gruposOrdenados.map(([tercerizadaId, cuadrillasDeTercerizada]) => (
             <section key={tercerizadaId} className="panel company-group">
               <h3 className="company-heading">{nombreTercerizada(tercerizadaId === "sin-tercerizada" ? null : tercerizadaId)}<span>{[...cuadrillasDeTercerizada.values()].reduce((suma, items) => suma + items.length, 0)}</span></h3>
-              {[...cuadrillasDeTercerizada.entries()].map(([cuadrillaId, items]) => {
+              {[...cuadrillasDeTercerizada.entries()].sort(([idA], [idB]) => compararGruposPorCatalogo(idA, idB, ordenCuadrillas, "sin-cuadrilla")).map(([cuadrillaId, items]) => {
                 const itemsOrdenados = [...items].sort((a, b) => a.orden - b.orden);
                 const itemsPorZona = new Map<string, Coordinacion[]>();
                 if (cuadrillaId === "sin-cuadrilla") {

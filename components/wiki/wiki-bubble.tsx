@@ -22,7 +22,8 @@ function normalizar(value: string) {
 export function WikiBubble() {
   const pathname = usePathname();
   const { usuarioEnContexto } = useCoordinacionesDemo();
-  const visible = pathname === "/" || pathname.startsWith("/coordinaciones/") || pathname.startsWith("/liqui") || pathname.startsWith("/novedades");
+  const esHoy = /^\/coordinaciones\/\d{4}-\d{2}-\d{2}$/.test(pathname);
+  const visible = !esHoy && (pathname === "/" || pathname.startsWith("/coordinaciones/") || pathname.startsWith("/liqui") || pathname.startsWith("/novedades"));
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);

@@ -1222,11 +1222,11 @@ html[data-theme="light"] .liqui-status-text { color: #3478ad; }
 html[data-theme="light"] .liqui-status-text.is-final { color: #19794f; }
 
 /* Wiki flotante de publicaciones del equipo */
-.wiki-bubble { position: fixed; z-index: 45; right: 20px; bottom: 20px; display: flex; width: 54px; height: 54px; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border: 1px solid #71c1ff; border-radius: 18px; background: linear-gradient(145deg,#1689e8,#0867bb); color: #fff; box-shadow: 0 0 0 2px rgb(86 167 255 / 22%), 0 0 18px rgb(86 167 255 / 34%), 0 5px 16px rgb(17 94 160 / 36%); cursor: pointer; animation: wiki-bubble-glow 2.4s ease-in-out infinite; transition: transform .16s, box-shadow .16s; }
-.wiki-bubble:hover { transform: translateY(-3px); box-shadow: 0 0 0 3px rgb(86 167 255 / 30%), 0 0 24px rgb(86 167 255 / 46%), 0 7px 20px rgb(17 94 160 / 42%); animation: none; }
+.wiki-bubble, .coordi-bubble { position: fixed; z-index: 45; right: 20px; bottom: 20px; display: flex; width: 54px; height: 54px; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border: 1px solid #71c1ff; border-radius: 18px; background: linear-gradient(145deg,#1689e8,#0867bb); color: #fff; box-shadow: 0 0 0 2px rgb(86 167 255 / 22%), 0 0 18px rgb(86 167 255 / 34%), 0 5px 16px rgb(17 94 160 / 36%); cursor: pointer; animation: wiki-bubble-glow 2.4s ease-in-out infinite; transition: transform .16s, box-shadow .16s; }
+.wiki-bubble:hover, .coordi-bubble:hover { transform: translateY(-3px); box-shadow: 0 0 0 3px rgb(86 167 255 / 30%), 0 0 24px rgb(86 167 255 / 46%), 0 7px 20px rgb(17 94 160 / 42%); animation: none; }
 @keyframes wiki-bubble-glow { 0%, 100% { box-shadow: 0 0 0 2px rgb(86 167 255 / 18%), 0 0 14px rgb(86 167 255 / 26%), 0 5px 16px rgb(17 94 160 / 32%); } 50% { box-shadow: 0 0 0 3px rgb(86 167 255 / 30%), 0 0 22px rgb(86 167 255 / 42%), 0 5px 18px rgb(17 94 160 / 40%); } }
-.wiki-bubble svg { width: 23px; height: 23px; fill: rgb(255 255 255 / 18%); stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
-.wiki-bubble span { font-size: 9px; font-weight: 700; letter-spacing: .02em; }
+.wiki-bubble svg, .coordi-bubble svg { width: 23px; height: 23px; fill: rgb(255 255 255 / 18%); stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
+.wiki-bubble span, .coordi-bubble span { font-size: 9px; font-weight: 700; letter-spacing: .02em; }
 .wiki-backdrop { position: fixed; z-index: 100; inset: 0; display: grid; place-items: center; overflow: auto; background: rgb(2 9 17 / 72%); padding: 24px; backdrop-filter: blur(5px); }
 .wiki-modal { display: flex; width: min(1040px, 92vw); max-height: min(88vh, 900px); flex-direction: column; overflow: hidden; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--text); box-shadow: 0 24px 80px rgb(0 0 0 / 45%); }
 .wiki-header { display: flex; flex: 0 0 auto; align-items: flex-start; justify-content: space-between; gap: 20px; border-bottom: 1px solid var(--border); padding: 24px 28px 20px; }
@@ -1299,7 +1299,7 @@ html[data-theme="light"] .wiki-form select.wiki-sector-select { background-color
 html[data-theme="light"] .wiki-image-field { background: #f2f7fb; }
 html[data-theme="light"] .wiki-danger { color: #a93445; }
 @media (max-width: 640px) {
-  .wiki-bubble { right: 14px; bottom: 14px; width: 50px; height: 50px; border-radius: 17px; }
+  .wiki-bubble, .coordi-bubble { right: 14px; bottom: 14px; width: 50px; height: 50px; border-radius: 17px; }
   .wiki-backdrop { align-items: end; padding: 8px; }
   .wiki-modal { width: 100%; max-height: 93vh; border-radius: 13px; }
   .wiki-header { padding: 18px 18px 15px; }
@@ -1318,7 +1318,7 @@ html[data-theme="light"] .wiki-danger { color: #a93445; }
   .wiki-detail { padding: 15px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .wiki-bubble { animation: none; }
+  .wiki-bubble, .coordi-bubble { animation: none; }
 }
 @media (max-width: 1080px) {
   .liqui-layout { grid-template-columns: minmax(0, 1.5fr) minmax(250px, .9fr); }
