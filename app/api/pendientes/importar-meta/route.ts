@@ -2,8 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { PENDIENTE_CATEGORIAS, type PendienteCategoria } from "@/lib/pendientes-catalogo";
 
-export const runtime = "nodejs";
-
 const CATEGORY_IDS = new Set<string>(PENDIENTE_CATEGORIAS.map(({ id }) => id));
 
 const CATEGORY_ALIASES: Record<string, PendienteCategoria> = {
