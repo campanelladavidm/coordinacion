@@ -40,6 +40,7 @@ export type Database = {
       >;
       personal_interno: Table<CatalogRow, CatalogInsert>;
       feriados: Table<{ fecha: string; es_feriado: boolean; creado_por: string | null; created_at: string; updated_at: string }, { fecha: string; es_feriado?: boolean; creado_por?: string | null }>;
+      dias_lluviosos: Table<{ fecha: string; created_at: string }, { fecha: string }>;
       feriado_personal: Table<{ fecha: string; personal_id: string; orden: number }, { fecha: string; personal_id: string; orden?: number }>;
       notas_equipo: Table<{ id: string; titulo: string; area_interesada: string; comentario: string; imagen_url: string | null; creado_por: string; created_at: string }, { id?: string; titulo?: string; area_interesada?: string; comentario: string; imagen_url?: string | null; creado_por: string; created_at?: string }>;
       avisos: Table<{ id: string; texto: string; desde: string; hasta: string; creado_por: string; created_at: string }, { id?: string; texto: string; desde: string; hasta: string; creado_por: string; created_at?: string }>;

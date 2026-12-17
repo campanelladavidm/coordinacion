@@ -33,6 +33,7 @@ const CATALOGOS_INICIALES: CatalogosDemo = {
 
 type DemoContextValue = {
   coordinaciones: Coordinacion[]; fechasConCoordinaciones: string[]; custodias: SolicitudCustodia[]; feriados: FeriadoInterno[];
+  diasLluviosos: string[]; marcarDiaLluvioso: (fecha: string, llovio: boolean) => Promise<void>;
   rangos: RangoCuadrilla[]; errorRangos: string | null;
   catalogos: CatalogosDemo; rolDemo: DemoRole; rolAutenticado: DemoRole; usuarioActual: UsuarioActual | null;
   usuarioEnContexto: ContextoUsuario | null; seleccionarUsuarioContexto: (usuario: ContextoUsuario | null) => void;
@@ -148,6 +149,7 @@ export function DemoDataProvider({ children }: { children: ReactNode }) {
   const [rangos, setRangos] = useState<RangoCuadrilla[]>([]);
   const [errorRangos, setErrorRangos] = useState<string | null>(null);
   const [feriados, setFeriados] = useState<FeriadoInterno[]>([]);
+  const [diasLluviosos, setDiasLluviosos] = useState<string[]>([]);
   const [catalogos, setCatalogos] = useState<CatalogosDemo>(CATALOGOS_INICIALES);
   const [rolAutenticado, setRolAutenticado] = useState<DemoRole>("COORDINADOR");
   const [usuarioEnContexto, setUsuarioEnContexto] = useState<ContextoUsuario | null>(null);
@@ -183,13 +185,15 @@ export function DemoDataProvider({ children }: { children: ReactNode }) {
       }
 
       if (rolReal === "SOPORTE") {
-        const [fechasQ, feriadosQ, personalQ, relacionesPersonalQ] = await Promise.all([
+        const [fechasQ, feriadosQ, personalQ, relacionesPersonalQ, diasLluviososQ] = await Promise.all([
           supabase.rpc("fechas_con_coordinaciones_calendario"),
           supabase.from("feriados").select("fecha,es_feriado,creado_por,created_at,updated_at").order("fecha"),
           supabase.from("personal_interno").select("id,nombre,activo,orden,created_at"),
           supabase.from("feriado_personal").select("fecha,personal_id,orden").order("orden"),
+          supabase.from("dias_lluviosos").select("fecha").order("fecha"),
         ]);
         [fechasQ, feriadosQ, personalQ, relacionesPersonalQ].forEach((query) => lanzarError(query.error));
+        if (diasLluviososQ.error && diasLluviososQ.error.code !== "42P01") lanzarError(diasLluviososQ.error);
         const nombresPersonal = new Map((personalQ.data ?? []).map((item) => [item.id, item.nombre]));
         const personalPorFecha = new Map<string, string[]>();
         for (const relacion of relacionesPersonalQ.data ?? []) {
@@ -203,6 +207,7 @@ export function DemoDataProvider({ children }: { children: ReactNode }) {
         setRangos([]);
         setErrorRangos(null);
         setFeriados((feriadosQ.data ?? []).map((row) => ({ fecha: row.fecha, esFeriado: row.es_feriado, personalInterno: personalPorFecha.get(row.fecha) ?? [] })));
+        setDiasLluviosos((diasLluviososQ.data ?? []).map((row) => row.fecha));
         setRolAutenticado(rolReal);
         setUsuarioEnContexto(null);
         setUsuarioActual({ id: usuarioId, nombre: perfilQuery.data.nombre_completo || email.split("@")[0], email });
@@ -211,7 +216,7 @@ export function DemoDataProvider({ children }: { children: ReactNode }) {
       }
 
       const [tercerizadasQ, cuadrillasQ, tecnologiasQ, categoriasQ, horariosQ, zonasQ, estadosQ, extrasQ,
-        coordinacionesQ, relacionesExtrasQ, custodiasQ, feriadosQ, personalQ, relacionesPersonalQ] = await Promise.all([
+        coordinacionesQ, relacionesExtrasQ, custodiasQ, feriadosQ, personalQ, relacionesPersonalQ, diasLluviososQ] = await Promise.all([
         supabase.from("tercerizadas").select("id,nombre,activo,orden").order("orden"),
         supabase.from("cuadrillas").select("id,nombre,tercerizada_id,zona_id,activo,orden").order("orden"),
         supabase.from("tecnologias").select("id,nombre,activo,orden").order("orden"),
@@ -226,9 +231,11 @@ export function DemoDataProvider({ children }: { children: ReactNode }) {
         supabase.from("feriados").select("fecha,es_feriado,creado_por,created_at,updated_at").order("fecha"),
         supabase.from("personal_interno").select("id,nombre,activo,orden,created_at"),
         supabase.from("feriado_personal").select("fecha,personal_id,orden").order("orden"),
+        supabase.from("dias_lluviosos").select("fecha").order("fecha"),
       ]);
       [tercerizadasQ, cuadrillasQ, tecnologiasQ, categoriasQ, horariosQ, zonasQ, estadosQ, extrasQ,
         coordinacionesQ, relacionesExtrasQ, custodiasQ, feriadosQ, personalQ, relacionesPersonalQ].forEach((query) => lanzarError(query.error));
+      if (diasLluviososQ.error && diasLluviososQ.error.code !== "42P01") lanzarError(diasLluviososQ.error);
 
       const rangosQ = await supabase.from("rangos_cuadrilla").select("fecha,cuadrilla_id,cantidad_tickets,no_trabaja").order("fecha");
       if (rangosQ.error) {
@@ -269,6 +276,7 @@ export function DemoDataProvider({ children }: { children: ReactNode }) {
       setFechasConCoordinaciones([...new Set((coordinacionesQ.data ?? []).map((row) => row.fecha))]);
       setCustodias((custodiasQ.data ?? []).map(mapearCustodia));
       setFeriados((feriadosQ.data ?? []).map((row) => ({ fecha: row.fecha, esFeriado: row.es_feriado, personalInterno: personalPorFecha.get(row.fecha) ?? [] })));
+      setDiasLluviosos((diasLluviososQ.data ?? []).map((row) => row.fecha));
       setRolAutenticado(rolReal);
       setUsuarioEnContexto(contexto);
       setUsuarioActual({ id: usuarioId, nombre: perfilQuery.data.nombre_completo || email.split("@")[0], email });
@@ -534,6 +542,21 @@ export function DemoDataProvider({ children }: { children: ReactNode }) {
     setFeriados((actuales) => actuales.filter((item) => item.fecha !== fecha));
   }, []);
 
+  const marcarDiaLluvioso = useCallback(async (fecha: string, llovio: boolean) => {
+    const supabase = createClient();
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) throw new Error("Iniciá sesión para guardar la marca de lluvia.");
+    if (llovio) {
+      const { error: insertError } = await supabase.from("dias_lluviosos").upsert({ fecha }, { onConflict: "fecha" });
+      lanzarError(insertError);
+      setDiasLluviosos((actuales) => [...new Set([...actuales, fecha])].sort());
+      return;
+    }
+    const { error: deleteError } = await supabase.from("dias_lluviosos").delete().eq("fecha", fecha);
+    lanzarError(deleteError);
+    setDiasLluviosos((actuales) => actuales.filter((item) => item !== fecha));
+  }, []);
+
   const guardarCatalogo = useCallback(async (tipo: CatalogoKey, opciones: CatalogosDemo[CatalogoKey]) => {
     const supabase = createClient();
     const anteriores = catalogos[tipo] as CatalogOption[];
@@ -582,10 +605,10 @@ export function DemoDataProvider({ children }: { children: ReactNode }) {
   }, [catalogos]);
 
   const value = useMemo(() => ({
-    coordinaciones, fechasConCoordinaciones, custodias, rangos, errorRangos, feriados, catalogos, rolDemo, rolAutenticado, usuarioActual, usuarioEnContexto, seleccionarUsuarioContexto,
+    coordinaciones, fechasConCoordinaciones, custodias, rangos, errorRangos, feriados, diasLluviosos, marcarDiaLluvioso, catalogos, rolDemo, rolAutenticado, usuarioActual, usuarioEnContexto, seleccionarUsuarioContexto,
     ready, error, crearCoordinacion, actualizarCoordinacion, asignarCoordinaciones, moverCoordinacionesAFecha, moverCoordinacion, eliminarCoordinacion, reordenarCoordinaciones, crearSolicitudCustodia, eliminarSolicitudCustodia,
     guardarRangos, guardarFeriado, quitarFeriado, guardarCatalogo,
-  }), [coordinaciones, fechasConCoordinaciones, custodias, rangos, errorRangos, feriados, catalogos, rolDemo, rolAutenticado, usuarioActual, usuarioEnContexto, seleccionarUsuarioContexto, ready, error,
+  }), [coordinaciones, fechasConCoordinaciones, custodias, rangos, errorRangos, feriados, diasLluviosos, marcarDiaLluvioso, catalogos, rolDemo, rolAutenticado, usuarioActual, usuarioEnContexto, seleccionarUsuarioContexto, ready, error,
     crearCoordinacion, actualizarCoordinacion, asignarCoordinaciones, moverCoordinacionesAFecha, moverCoordinacion, eliminarCoordinacion, reordenarCoordinaciones, crearSolicitudCustodia, eliminarSolicitudCustodia, guardarRangos, guardarFeriado, quitarFeriado, guardarCatalogo]);
 
   return <DemoContext.Provider value={value}>{children}</DemoContext.Provider>;

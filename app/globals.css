@@ -284,6 +284,15 @@ html[data-theme="light"] .notice-recipient-menu button.is-selected { background:
 .fc .fc-daygrid-day.is-holiday .fc-daygrid-day-number { color: #ffd09a; font-weight: 700; }
 .fc .fc-daygrid-day.is-holiday.has-coordinaciones .fc-daygrid-day-frame { background: rgb(190 112 37 / 29%); box-shadow: inset 0 0 0 1px rgb(238 164 77 / 48%); }
 .fc .fc-daygrid-day.is-holiday:hover .fc-daygrid-day-frame { background: rgb(207 125 42 / 34%); }
+.fc .fc-daygrid-day-frame { position: relative; }
+.calendar-rain-control { position: absolute; top: 5px; left: 6px; z-index: 4; display: inline-flex; min-width: 22px; min-height: 22px; align-items: center; gap: 3px; cursor: pointer; }
+.calendar-rain-control input, .calendar-mobile-rain-control input { margin: 0; cursor: pointer; }
+.coordination-select-checkbox.calendar-rain-checkbox { margin: 0; }
+.calendar-rain-control input:disabled, .calendar-mobile-rain-control input:disabled { cursor: default; }
+.calendar-rain-drop { display: none; font-size: 13px; line-height: 1; }
+.calendar-rain-control input:checked + .calendar-rain-drop { display: inline; }
+.fc .fc-daygrid-day.is-rainy .fc-daygrid-day-frame { box-shadow: inset 0 0 0 2px #3b99fc !important; }
+.fc .fc-daygrid-day.is-rainy .fc-daygrid-day-number { padding-right: 6px; }
 .calendar-day-staff { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 1px; padding: 2px 7px 5px; color: #ffc27c; font-size: 10px; font-weight: 650; line-height: 1.15; pointer-events: none; }
 .calendar-day-staff span { overflow: hidden; max-width: 100%; text-overflow: ellipsis; white-space: nowrap; }
 .daily-section-heading { display: flex; align-items: center; justify-content: space-between; }
@@ -973,6 +982,8 @@ html[data-theme="light"] .novedad-time-check { color: #4f657b; }
 .calendar-mobile-view { display: none; }
 .calendar-desktop-view { display: flex; width: 100%; min-width: 0; min-height: 0; flex: 1; }
 .calendar-desktop-view > .fc { width: 100%; min-width: 0; flex: 1; }
+.calendar-loading-state { display: flex; width: 100%; min-height: 0; flex: 1; align-items: center; justify-content: center; gap: 10px; color: var(--muted); font-size: 13px; }
+.calendar-loading-state .empty-state-spinner { width: 24px; height: 24px; flex: 0 0 24px; margin: 0; }
 @media (max-width: 640px) {
   .topbar {
     position: relative;
@@ -1061,15 +1072,19 @@ html[data-theme="light"] .novedad-time-check { color: #4f657b; }
   .calendar-mobile-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); overflow: hidden; border: 1px solid var(--border); border-radius: 8px; }
   .calendar-mobile-weekday { display: grid; min-height: 34px; place-items: center; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); background: #0d1c2e; color: #8da3bc; font-size: 10px; font-weight: 650; text-transform: uppercase; }
   .calendar-mobile-weekday:nth-child(7) { border-right: 0; }
-  .calendar-mobile-day { position: relative; display: flex; min-width: 0; min-height: 66px; align-items: flex-start; justify-content: flex-end; border: 0; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); background: var(--surface); padding: 7px 6px; color: #bdcbd9; font-size: 12px; cursor: pointer; }
-  .calendar-mobile-day:nth-child(7n) { border-right: 0; }
-  .calendar-mobile-day:nth-last-child(-n + 7) { border-bottom: 0; }
-  .calendar-mobile-day.is-outside { color: #566b81; }
-  .calendar-mobile-day.is-today { color: #72baff; font-weight: 700; }
-  .calendar-mobile-day.has-coordinaciones { background: rgb(24 126 87 / 24%); color: #a9f0cd; }
-  .calendar-mobile-day.is-holiday { background: rgb(190 112 37 / 22%); color: #ffd09a; }
-  .calendar-mobile-day i { position: absolute; bottom: 8px; left: 50%; width: 5px; height: 5px; transform: translateX(-50%); border-radius: 50%; background: #46c994; }
-  .calendar-mobile-day.is-holiday i { background: #efa44d; }
+  .calendar-mobile-day-cell { position: relative; min-width: 0; min-height: 66px; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); background: var(--surface); color: #bdcbd9; }
+  .calendar-mobile-day-cell:nth-child(7n) { border-right: 0; }
+  .calendar-mobile-day-cell:nth-last-child(-n + 7) { border-bottom: 0; }
+  .calendar-mobile-day-open { position: absolute; inset: 0; display: flex; width: 100%; min-width: 0; min-height: 100%; align-items: flex-start; justify-content: flex-end; border: 0; background: transparent; padding: 7px 6px; color: inherit; font: inherit; cursor: pointer; }
+  .calendar-mobile-day-cell.is-outside { color: #566b81; }
+  .calendar-mobile-day-cell.is-today { color: #72baff; font-weight: 700; }
+  .calendar-mobile-day-cell.has-coordinaciones { background: rgb(24 126 87 / 24%); color: #a9f0cd; }
+  .calendar-mobile-day-cell.is-holiday { background: rgb(190 112 37 / 22%); color: #ffd09a; }
+  .calendar-mobile-day-open i { position: absolute; bottom: 8px; left: 50%; width: 5px; height: 5px; transform: translateX(-50%); border-radius: 50%; background: #46c994; }
+  .calendar-mobile-day-cell.is-holiday .calendar-mobile-day-open i { background: #efa44d; }
+  .calendar-mobile-day-cell.is-rainy { box-shadow: inset 0 0 0 2px #3b99fc; }
+  .calendar-mobile-rain-control { position: absolute; top: 5px; left: 5px; z-index: 2; display: flex; min-width: 22px; min-height: 22px; align-items: center; gap: 2px; cursor: pointer; }
+  .calendar-mobile-rain-control span { font-size: 13px; line-height: 1; }
   .calendar-panel { min-width: 0; border-radius: 10px; }
   .fc .fc-col-header-cell-cushion { padding: 8px 1px; font-size: 9px; }
   .fc .fc-daygrid-day-number { padding: 6px 4px; font-size: 11px; }
@@ -1136,7 +1151,8 @@ html[data-theme="light"] .calendar-legend-today { background: #5aa8ed; }
   .main-content { padding-right: 9px; padding-left: 9px; }
   .fc .fc-button { padding: 0 7px; }
   .fc .fc-toolbar-chunk:first-child { gap: 3px; }
-  .calendar-mobile-day { min-height: 58px; padding: 6px 4px; }
+  .calendar-mobile-day-cell { min-height: 58px; }
+  .calendar-mobile-day-open { padding: 6px 4px; }
 }
 
 /* Liquidaciones */

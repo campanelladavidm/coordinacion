@@ -44,7 +44,7 @@ function etiquetaSemana(lunes: Date) {
 
 export function CalendarView() {
   const router = useRouter();
-  const { fechasConCoordinaciones, feriados, ready, error, usuarioActual, usuarioEnContexto, rolDemo, catalogos } = useCoordinacionesDemo();
+  const { fechasConCoordinaciones, feriados, diasLluviosos, marcarDiaLluvioso, ready, error, usuarioActual, usuarioEnContexto, rolDemo, catalogos } = useCoordinacionesDemo();
   const soloCalendario = rolDemo === "SOPORTE";
   const [usuarios, setUsuarios] = useState<UsuarioAviso[]>([]);
   const [avisos, setAvisos] = useState<Aviso[]>([]);
@@ -190,12 +190,47 @@ export function CalendarView() {
     const classes: string[] = [];
     if (fechasConCoordinaciones.includes(fecha)) classes.push("has-coordinaciones");
     if (feriados.some((feriado) => feriado.fecha === fecha && feriado.esFeriado)) classes.push("is-holiday");
+    if (diasLluviosos.includes(fecha)) classes.push("is-rainy");
     return classes;
   }
   function contenidoAdicionalDeDia(info: DayCellMountArg) {
     const fecha = fechaDeCelda(info.date);
     const feriado = feriados.find((item) => item.fecha === fecha);
     const frame = info.el.querySelector<HTMLElement>(".fc-daygrid-day-frame");
+    if (frame) {
+      const control = document.createElement("label");
+      control.className = "calendar-rain-control";
+      control.setAttribute("aria-label", `Marcar lluvia el ${new Intl.DateTimeFormat("es-AR", { dateStyle: "full" }).format(info.date)}`);
+      control.title = "Marcar día lluvioso";
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.className = "coordination-select-checkbox calendar-rain-checkbox";
+      checkbox.checked = diasLluviosos.includes(fecha);
+      checkbox.disabled = soloCalendario || !ready;
+      checkbox.setAttribute("aria-label", `Llovió el ${new Intl.DateTimeFormat("es-AR", { dateStyle: "full" }).format(info.date)}`);
+      const gota = document.createElement("span");
+      gota.className = "calendar-rain-drop";
+      gota.textContent = "💧";
+      gota.setAttribute("aria-hidden", "true");
+      control.append(checkbox, gota);
+      for (const eventName of ["pointerdown", "mousedown", "touchstart", "click"]) {
+        control.addEventListener(eventName, (event) => event.stopPropagation());
+      }
+      checkbox.addEventListener("change", async () => {
+        const nuevoValor = checkbox.checked;
+        checkbox.disabled = true;
+        try {
+          await marcarDiaLluvioso(fecha, nuevoValor);
+          info.el.classList.toggle("is-rainy", nuevoValor);
+        } catch (cause) {
+          checkbox.checked = !nuevoValor;
+          window.alert(cause instanceof Error ? cause.message : "No se pudo guardar la marca de lluvia.");
+        } finally {
+          checkbox.disabled = soloCalendario || !ready;
+        }
+      });
+      frame.appendChild(control);
+    }
     if (frame && feriado?.personalInterno.length) {
       const personal = document.createElement("div"); personal.className = "calendar-day-staff";
       feriado.personalInterno.forEach((nombre) => { const etiqueta = document.createElement("span"); etiqueta.textContent = nombre; personal.appendChild(etiqueta); });
@@ -245,13 +280,17 @@ export function CalendarView() {
               const iso = fechaDeCelda(dia);
               const feriado = feriados.find((item) => item.fecha === iso);
               const tieneCoordinaciones = fechasConCoordinaciones.includes(iso);
-              const clases = ["calendar-mobile-day", dia.getMonth() !== mesMovil.getMonth() ? "is-outside" : "", iso === hoyIso ? "is-today" : "", feriado?.esFeriado ? "is-holiday" : "", tieneCoordinaciones ? "has-coordinaciones" : ""].filter(Boolean).join(" ");
+              const llovio = diasLluviosos.includes(iso);
+              const clases = ["calendar-mobile-day", dia.getMonth() !== mesMovil.getMonth() ? "is-outside" : "", iso === hoyIso ? "is-today" : "", feriado?.esFeriado ? "is-holiday" : "", tieneCoordinaciones ? "has-coordinaciones" : "", llovio ? "is-rainy" : ""].filter(Boolean).join(" ");
               const etiqueta = new Intl.DateTimeFormat("es-AR", { dateStyle: "full" }).format(dia);
-              return <button key={iso} type="button" role="gridcell" className={clases} aria-label={`${etiqueta}${tieneCoordinaciones ? ", tiene coordinaciones" : ""}${feriado?.esFeriado ? ", feriado" : ""}`} aria-current={iso === hoyIso ? "date" : undefined} aria-disabled={soloCalendario || undefined} onClick={() => { if (!soloCalendario) router.push(`/coordinaciones/${iso}`); }}><span>{dia.getDate()}</span>{(tieneCoordinaciones || feriado?.esFeriado) && <i aria-hidden="true" />}</button>;
+              return <div key={iso} role="gridcell" className={`${clases} calendar-mobile-day-cell`} aria-label={`${etiqueta}${tieneCoordinaciones ? ", tiene coordinaciones" : ""}${feriado?.esFeriado ? ", feriado" : ""}${llovio ? ", llovió" : ""}`}>
+                <button type="button" className="calendar-mobile-day-open" aria-label={`Abrir coordinaciones del ${etiqueta}`} aria-current={iso === hoyIso ? "date" : undefined} aria-disabled={soloCalendario || undefined} onClick={() => { if (!soloCalendario) router.push(`/coordinaciones/${iso}`); }}><span>{dia.getDate()}</span>{(tieneCoordinaciones || feriado?.esFeriado) && <i aria-hidden="true" />}</button>
+                <label className="calendar-mobile-rain-control" title="Marcar día lluvioso"><input className="coordination-select-checkbox calendar-rain-checkbox" type="checkbox" checked={llovio} disabled={soloCalendario || !ready} aria-label={`Llovió el ${etiqueta}`} onPointerDown={(event) => event.stopPropagation()} onMouseDown={(event) => event.stopPropagation()} onTouchStart={(event) => event.stopPropagation()} onClick={(event) => event.stopPropagation()} onChange={async (event) => { const control = event.currentTarget; const nuevoValor = control.checked; control.disabled = true; try { await marcarDiaLluvioso(iso, nuevoValor); } catch (cause) { control.checked = !nuevoValor; window.alert(cause instanceof Error ? cause.message : "No se pudo guardar la marca de lluvia."); } finally { control.disabled = soloCalendario || !ready; } }} />{llovio && <span aria-hidden="true">💧</span>}</label>
+              </div>;
             })}
           </div>
         </div>
-        <div className="calendar-desktop-view"><FullCalendar plugins={[dayGridPlugin, interactionPlugin]} initialView="dayGridMonth" locale={esLocale} firstDay={1} height="parent" expandRows headerToolbar={{ left: "prev,next today radarSemanal", center: "title", right: "productosCuadrillas nuevoAviso" }} titleFormat={(arg) => tituloDelMes(new Date(arg.date.year, arg.date.month, 1))} customButtons={{ productosCuadrillas: { text: "Productos y cuadrillas", click: () => setProductosCuadrillasAbierto(true) }, nuevoAviso: { text: "Nuevo aviso", click: abrirFormulario }, radarSemanal: { text: "Radar semanal", click: () => void abrirRadar() } }} buttonText={{ today: "Hoy" }} dayCellContent={renderDayCell} dayCellClassNames={classesForDay} dayCellDidMount={contenidoAdicionalDeDia} dateClick={soloCalendario ? undefined : (info) => router.push("/coordinaciones/" + info.dateStr)} fixedWeekCount={false} /></div>
+        <div className="calendar-desktop-view">{ready ? <FullCalendar plugins={[dayGridPlugin, interactionPlugin]} initialView="dayGridMonth" locale={esLocale} firstDay={1} height="parent" expandRows headerToolbar={{ left: "prev,next today radarSemanal", center: "title", right: "productosCuadrillas nuevoAviso" }} titleFormat={(arg) => tituloDelMes(new Date(arg.date.year, arg.date.month, 1))} customButtons={{ productosCuadrillas: { text: "Productos y cuadrillas", click: () => setProductosCuadrillasAbierto(true) }, nuevoAviso: { text: "Nuevo aviso", click: abrirFormulario }, radarSemanal: { text: "Radar semanal", click: () => void abrirRadar() } }} buttonText={{ today: "Hoy" }} dayCellContent={renderDayCell} dayCellClassNames={classesForDay} dayCellDidMount={contenidoAdicionalDeDia} dateClick={soloCalendario ? undefined : (info) => { const target = info.jsEvent.target; if (target instanceof Element && target.closest(".calendar-rain-control")) return; router.push("/coordinaciones/" + info.dateStr); }} fixedWeekCount={false} /> : <div className="calendar-loading-state" role="status"><span className="empty-state-spinner" aria-hidden="true" />Cargando calendario…</div>}</div>
       </div>
       <div className="calendar-footer">
         <div className="calendar-note">{error ? `Error de conexión: ${error}` : ready ? "Datos guardados en Supabase." : "Cargando calendario…"}</div>
