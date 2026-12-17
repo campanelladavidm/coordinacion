@@ -79,7 +79,7 @@ export async function PUT(request: NextRequest) {
     const registros = PENDIENTE_CATEGORIAS.map(({ id }) => {
       const cantidad = cantidades[id];
       return typeof cantidad === "number" && Number.isSafeInteger(cantidad) && cantidad >= 0
-        ? { fecha: body.fecha as string, categoria: id as PendienteCategoria, cantidad, creado_por: auth.userId, updated_at: new Date().toISOString() }
+        ? { fecha: body.fecha as string, categoria: id as PendienteCategoria, cantidad, creado_por: auth.userId, origen: "manual" as const, updated_at: new Date().toISOString() }
         : null;
     });
     if (registros.some((item) => item === null) || Object.keys(cantidades).some((key) => !CATEGORY_IDS.has(key))) {

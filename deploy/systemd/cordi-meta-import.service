@@ -1,0 +1,11 @@
+[Unit]
+Description=Importar pendientes diarios de Meta a Coordi y Google Sheets
+Wants=network-online.target
+After=network-online.target cordi.service
+
+[Service]
+Type=oneshot
+User=cordi
+WorkingDirectory=/opt/cordi/app
+EnvironmentFile=/etc/cordi-meta-import.env
+ExecStart=/usr/bin/node /opt/cordi/app/scripts/actualizar-meta.mjs

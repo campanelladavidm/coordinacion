@@ -1,0 +1,10 @@
+[Unit]
+Description=Programar importación diaria de pendientes de Meta
+
+[Timer]
+OnCalendar=*-*-* 09:00:00 America/Argentina/Buenos_Aires
+Persistent=true
+Unit=cordi-meta-import.service
+
+[Install]
+WantedBy=timers.target
