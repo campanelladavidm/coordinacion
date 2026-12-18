@@ -1,0 +1,222 @@
+<div id="trivia-showcase" class="trivia-showcase">
+  <style>
+    #trivia-showcase {
+      --trivia-bg: #071321;
+      --trivia-panel: #0d1c2d;
+      --trivia-panel-2: #10243a;
+      --trivia-border: #203a53;
+      --trivia-text: #e8f1fa;
+      --trivia-muted: #91a8bf;
+      --trivia-blue: #168de0;
+      --trivia-blue-light: #69baff;
+      --trivia-green: #36c596;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      color: var(--trivia-text);
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    #trivia-showcase * { box-sizing: border-box; }
+    #trivia-showcase .trivia-window { min-width: 0; overflow: hidden; border: 1px solid var(--trivia-border); border-radius: 12px; background: var(--trivia-bg); }
+    #trivia-showcase .trivia-topbar { display: flex; height: 42px; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--trivia-border); padding: 0 12px; background: #091725; }
+    #trivia-showcase .trivia-brand { color: #fff; font-size: 14px; font-weight: 700; letter-spacing: -.4px; line-height: 1; }
+    #trivia-showcase .trivia-brand span { display: block; color: #adc1d5; font-size: 9px; font-weight: 600; letter-spacing: .6px; }
+    #trivia-showcase .trivia-role { border: 1px solid #294966; border-radius: 999px; padding: 4px 8px; color: #bad7f0; font-size: 10px; }
+    #trivia-showcase .trivia-layout { display: grid; min-height: 570px; grid-template-columns: 68px minmax(0, 1fr); }
+    #trivia-showcase .trivia-sidebar { display: flex; flex-direction: column; gap: 7px; border-right: 1px solid var(--trivia-border); padding: 12px 7px; color: #8299b0; font-size: 9px; }
+    #trivia-showcase .trivia-nav-item { border-radius: 6px; padding: 7px 5px; text-align: center; }
+    #trivia-showcase .trivia-nav-item.active { background: #122a40; color: #9ed3ff; }
+    #trivia-showcase .trivia-main { min-width: 0; padding: 16px 14px 14px; }
+    #trivia-showcase .trivia-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 15px; }
+    #trivia-showcase .trivia-eyebrow { margin: 0 0 4px; color: var(--trivia-blue-light); font-size: 9px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; }
+    #trivia-showcase h2 { margin: 0; color: var(--trivia-text); font-size: 19px; font-weight: 650; letter-spacing: -.4px; }
+    #trivia-showcase .trivia-subtitle { margin: 4px 0 0; color: var(--trivia-muted); font-size: 10px; }
+    #trivia-showcase .trivia-status { flex: 0 0 auto; border: 1px solid #645133; border-radius: 999px; padding: 4px 7px; color: #f0c77e; font-size: 9px; }
+    #trivia-showcase .trivia-settings { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; border: 1px solid var(--trivia-border); border-radius: 8px; background: var(--trivia-panel); padding: 9px; color: var(--trivia-muted); font-size: 10px; }
+    #trivia-showcase .trivia-settings strong { color: #dce9f5; font-weight: 600; }
+    #trivia-showcase .trivia-setting-pill { border: 1px solid #294762; border-radius: 6px; padding: 4px 7px; color: #c4d8ea; }
+    #trivia-showcase .trivia-admin-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(135px, .9fr); gap: 10px; }
+    #trivia-showcase .trivia-section { min-width: 0; border: 1px solid var(--trivia-border); border-radius: 8px; background: var(--trivia-panel); padding: 10px; }
+    #trivia-showcase .trivia-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 9px; }
+    #trivia-showcase .trivia-section-heading h3 { margin: 0; color: #dbe8f5; font-size: 11px; font-weight: 650; }
+    #trivia-showcase .trivia-section-heading span { color: var(--trivia-muted); font-size: 9px; }
+    #trivia-showcase .trivia-question-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin-bottom: 9px; }
+    #trivia-showcase .trivia-q-tab { display: grid; min-height: 23px; place-items: center; border: 1px solid #28445d; border-radius: 5px; color: #99b0c8; font-size: 9px; }
+    #trivia-showcase .trivia-q-tab.active { border-color: #3c91d1; background: #12304b; color: #a9d8ff; }
+    #trivia-showcase .trivia-question-label { display: block; margin-bottom: 5px; color: #9eb3c8; font-size: 9px; }
+    #trivia-showcase .trivia-question-text { width: 100%; min-height: 45px; resize: none; border: 1px solid #28445e; border-radius: 6px; outline: 0; background: #081522; padding: 7px; color: var(--trivia-text); font: inherit; font-size: 10px; }
+    #trivia-showcase .trivia-options { display: grid; gap: 5px; margin-top: 8px; }
+    #trivia-showcase .trivia-option { display: flex; min-width: 0; align-items: center; gap: 6px; border: 1px solid #1e384f; border-radius: 6px; background: #0a1928; padding: 5px 6px; color: #c5d5e4; font-size: 9px; }
+    #trivia-showcase .trivia-option input { width: 12px; height: 12px; flex: 0 0 12px; accent-color: #36b989; }
+    #trivia-showcase .trivia-option.correct { border-color: #277b68; background: rgb(29 116 91 / 15%); }
+    #trivia-showcase .trivia-option em { margin-left: auto; color: #63d5af; font-size: 8px; font-style: normal; }
+    #trivia-showcase .trivia-wheel-wrap { display: grid; place-items: center; padding: 4px 0 8px; }
+    #trivia-showcase .trivia-wheel { position: relative; width: 112px; aspect-ratio: 1; border: 4px solid #1b3147; border-radius: 50%; background: conic-gradient(#168de0 0 25%, #123456 25% 50%, #1d987f 50% 75%, #2c5482 75% 100%); box-shadow: 0 0 0 1px #355470; }
+    #trivia-showcase .trivia-wheel::before { position: absolute; top: -8px; left: calc(50% - 7px); z-index: 1; width: 0; height: 0; border-right: 7px solid transparent; border-bottom: 12px solid #e5f2ff; border-left: 7px solid transparent; content: ""; }
+    #trivia-showcase .trivia-wheel::after { position: absolute; inset: 40%; border: 2px solid #dceeff; border-radius: 50%; background: #0b1b2b; content: ""; }
+    #trivia-showcase .trivia-prizes { display: grid; gap: 5px; margin: 3px 0 10px; }
+    #trivia-showcase .trivia-prize { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid #1c344b; padding: 5px 1px; color: #c7d8e7; font-size: 9px; }
+    #trivia-showcase .trivia-prize:last-child { border-bottom: 0; }
+    #trivia-showcase .trivia-prize-dot { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: var(--trivia-blue-light); }
+    #trivia-showcase .trivia-prize:nth-child(2) .trivia-prize-dot { background: #55c7a1; }
+    #trivia-showcase .trivia-prize:nth-child(3) .trivia-prize-dot { background: #a5b8ff; }
+    #trivia-showcase .trivia-prize:nth-child(4) .trivia-prize-dot { background: #e8bd6c; }
+    #trivia-showcase .trivia-prize-edit { margin-left: auto; color: #83b9e6; font-size: 8px; }
+    #trivia-showcase .trivia-button { display: inline-flex; min-height: 33px; align-items: center; justify-content: center; border: 1px solid #268ed5; border-radius: 6px; background: #1688d5; padding: 0 10px; color: white; font: inherit; font-size: 10px; font-weight: 650; }
+    #trivia-showcase .trivia-button.subtle { border-color: #2a455e; background: #12273a; color: #c4d8ea; }
+    #trivia-showcase .trivia-button.wide { width: 100%; }
+    #trivia-showcase .trivia-admin-footer { display: flex; justify-content: space-between; gap: 7px; margin-top: 11px; }
+    #trivia-showcase .trivia-admin-footer .trivia-button { flex: 1; }
+    #trivia-showcase .trivia-inline-note { margin: 7px 0 0; color: var(--trivia-muted); font-size: 9px; }
+    #trivia-showcase .trivia-player-main { display: flex; min-height: 530px; flex-direction: column; }
+    #trivia-showcase .trivia-player-main .trivia-heading { margin-bottom: 13px; }
+    #trivia-showcase .trivia-player-main h2 { font-size: 21px; }
+    #trivia-showcase .trivia-player-stage { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; border: 1px solid var(--trivia-border); border-radius: 9px; background: radial-gradient(ellipse at 50% 35%, #10263a 0, #0b1928 67%); padding: 20px 14px 15px; text-align: center; }
+    #trivia-showcase .trivia-complete-icon { display: grid; width: 35px; height: 35px; place-items: center; margin-bottom: 10px; border: 1px solid #2d836d; border-radius: 50%; background: rgb(43 162 124 / 14%); color: #67dfb6; font-size: 17px; }
+    #trivia-showcase .trivia-player-stage h3 { margin: 0; color: #e9f4fc; font-size: 16px; font-weight: 650; }
+    #trivia-showcase .trivia-player-stage p { max-width: 250px; margin: 5px auto 13px; color: var(--trivia-muted); font-size: 10px; }
+    #trivia-showcase .trivia-progress { display: flex; width: min(100%, 300px); align-items: center; gap: 9px; margin: 0 0 13px; color: #b7cadb; font-size: 9px; }
+    #trivia-showcase .trivia-progress-track { height: 4px; flex: 1; overflow: hidden; border-radius: 9px; background: #20374c; }
+    #trivia-showcase .trivia-progress-track span { display: block; width: 100%; height: 100%; border-radius: inherit; background: #2abb91; }
+    #trivia-showcase .trivia-player-wheel { width: 150px; margin: 8px 0 11px; }
+    #trivia-showcase .trivia-player-wheel .trivia-wheel { width: 142px; transition: transform 1.8s cubic-bezier(.15,.8,.15,1); }
+    #trivia-showcase .trivia-prize-caption { max-width: 270px; margin: 0 0 12px; color: #a7bbce; font-size: 9px; line-height: 1.6; }
+    #trivia-showcase .trivia-prize-caption strong { color: #d7e6f4; font-weight: 600; }
+    #trivia-showcase .trivia-spin-result { min-height: 16px; margin: 8px 0 0; color: #73dfba; font-size: 10px; font-weight: 600; }
+    #trivia-showcase .trivia-player-foot { display: flex; justify-content: center; gap: 6px; margin-top: 12px; color: #8098af; font-size: 9px; }
+    #trivia-showcase .trivia-player-foot span + span::before { margin-right: 6px; color: #38566f; content: "·"; }
+    @media (max-width: 760px) {
+      #trivia-showcase { grid-template-columns: 1fr; }
+      #trivia-showcase .trivia-layout { min-height: 0; }
+      #trivia-showcase .trivia-admin-grid { grid-template-columns: minmax(0, 1fr) minmax(125px, .8fr); }
+    }
+    @media (max-width: 430px) {
+      #trivia-showcase .trivia-layout { grid-template-columns: 48px minmax(0, 1fr); }
+      #trivia-showcase .trivia-sidebar { padding-right: 4px; padding-left: 4px; font-size: 8px; }
+      #trivia-showcase .trivia-main { padding: 12px 9px; }
+      #trivia-showcase .trivia-admin-grid { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #trivia-showcase .trivia-player-wheel .trivia-wheel { transition-duration: .01ms; }
+    }
+  </style>
+
+  <section class="trivia-window" aria-label="Pantalla de administración de trivia para jefatura">
+    <header class="trivia-topbar">
+      <div class="trivia-brand">coordi<span>westnet</span></div>
+      <span class="trivia-role">Jefatura</span>
+    </header>
+    <div class="trivia-layout">
+      <nav class="trivia-sidebar" aria-label="Navegación">
+        <div class="trivia-nav-item">Calendario</div>
+        <div class="trivia-nav-item">Hoy</div>
+        <div class="trivia-nav-item">Liqui</div>
+        <div class="trivia-nav-item">Dash</div>
+        <div class="trivia-nav-item active">Trivia</div>
+        <div class="trivia-nav-item">Tareas</div>
+      </nav>
+      <main class="trivia-main">
+        <div class="trivia-heading">
+          <div><p class="trivia-eyebrow">MÓDULO JEFE</p><h2>Trivia semanal</h2><p class="trivia-subtitle">Armá las preguntas y los premios de esta semana.</p></div>
+          <span class="trivia-status">Borrador</span>
+        </div>
+        <div class="trivia-settings">
+          <span>Semana</span><strong>21–27 dic</strong>
+          <span>Tiempo por pregunta</span><span class="trivia-setting-pill">30 s⌄</span>
+        </div>
+        <div class="trivia-admin-grid">
+          <section class="trivia-section" aria-label="Preguntas">
+            <div class="trivia-section-heading"><h3>Preguntas</h3><span>1 de 10</span></div>
+            <div class="trivia-question-tabs" aria-label="Diez preguntas">
+              <span class="trivia-q-tab active">01</span><span class="trivia-q-tab">02</span><span class="trivia-q-tab">03</span><span class="trivia-q-tab">04</span><span class="trivia-q-tab">05</span>
+              <span class="trivia-q-tab">06</span><span class="trivia-q-tab">07</span><span class="trivia-q-tab">08</span><span class="trivia-q-tab">09</span><span class="trivia-q-tab">10</span>
+            </div>
+            <label class="trivia-question-label" for="trivia-question">Pregunta 1</label>
+            <textarea class="trivia-question-text" id="trivia-question" readonly>¿Qué tecnología transmite datos mediante pulsos de luz?</textarea>
+            <div class="trivia-options" aria-label="Opciones; una correcta">
+              <label class="trivia-option correct"><input type="radio" name="correcta" checked /><span>Fibra óptica</span><em>Correcta</em></label>
+              <label class="trivia-option"><input type="radio" name="correcta" /><span>Wireless</span></label>
+              <label class="trivia-option"><input type="radio" name="correcta" /><span>Coaxial</span></label>
+              <label class="trivia-option"><input type="radio" name="correcta" /><span>Bluetooth</span></label>
+            </div>
+            <p class="trivia-inline-note">Elegí una respuesta correcta por pregunta.</p>
+          </section>
+          <section class="trivia-section" aria-label="Premios de ruleta">
+            <div class="trivia-section-heading"><h3>Premios</h3><span>4 espacios</span></div>
+            <div class="trivia-wheel-wrap"><div class="trivia-wheel" aria-label="Vista previa de la ruleta" role="img"></div></div>
+            <div class="trivia-prizes">
+              <div class="trivia-prize"><i class="trivia-prize-dot"></i><span>Merienda</span><span class="trivia-prize-edit">Editar</span></div>
+              <div class="trivia-prize"><i class="trivia-prize-dot"></i><span>Café</span><span class="trivia-prize-edit">Editar</span></div>
+              <div class="trivia-prize"><i class="trivia-prize-dot"></i><span>Salida anticipada</span><span class="trivia-prize-edit">Editar</span></div>
+              <div class="trivia-prize"><i class="trivia-prize-dot"></i><span>Premio sorpresa</span><span class="trivia-prize-edit">Editar</span></div>
+            </div>
+            <button class="trivia-button subtle wide" type="button">＋ Agregar premio</button>
+          </section>
+        </div>
+        <div class="trivia-admin-footer">
+          <button class="trivia-button subtle" type="button">Guardar borrador</button>
+          <button class="trivia-button" type="button">Publicar trivia</button>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <section class="trivia-window" aria-label="Pantalla de juego de trivia para el equipo">
+    <header class="trivia-topbar">
+      <div class="trivia-brand">coordi<span>westnet</span></div>
+      <span class="trivia-role">Coordinador · Supervisor</span>
+    </header>
+    <div class="trivia-layout">
+      <nav class="trivia-sidebar" aria-label="Navegación">
+        <div class="trivia-nav-item">Calendario</div>
+        <div class="trivia-nav-item">Hoy</div>
+        <div class="trivia-nav-item">Liqui</div>
+        <div class="trivia-nav-item">Dash</div>
+        <div class="trivia-nav-item active">Trivia</div>
+        <div class="trivia-nav-item">Tareas</div>
+      </nav>
+      <main class="trivia-main trivia-player-main">
+        <div class="trivia-heading">
+          <div><p class="trivia-eyebrow">TRIVIA DE LA SEMANA</p><h2>¡Bien ahí!</h2><p class="trivia-subtitle">21–27 de diciembre</p></div>
+          <span class="trivia-role">1 intento</span>
+        </div>
+        <section class="trivia-player-stage" aria-live="polite">
+          <div class="trivia-progress"><span>10 / 10</span><div class="trivia-progress-track" role="progressbar" aria-label="Trivia completada" aria-valuenow="10" aria-valuemin="0" aria-valuemax="10"><span></span></div><span>10</span></div>
+          <div class="trivia-complete-icon" aria-hidden="true">✓</div>
+          <h3>¡Las 10 correctas!</h3>
+          <p>Completaste la trivia. Ahora podés girar la ruleta.</p>
+          <div class="trivia-player-wheel"><div class="trivia-wheel" data-wheel role="img" aria-label="Ruleta con premios"></div></div>
+          <div class="trivia-prize-caption"><strong>Premios posibles</strong><br />Merienda · Café · Salida anticipada · Premio sorpresa</div>
+          <button class="trivia-button" data-spin type="button">Girar ruleta</button>
+          <div class="trivia-spin-result" data-result aria-live="polite"></div>
+        </section>
+        <div class="trivia-player-foot"><span>10 preguntas</span><span>30 segundos cada una</span></div>
+      </main>
+    </div>
+  </section>
+
+  <script>
+    (() => {
+      const root = document.getElementById("trivia-showcase");
+      const wheel = root?.querySelector("[data-wheel]");
+      const spin = root?.querySelector("[data-spin]");
+      const result = root?.querySelector("[data-result]");
+      if (!wheel || !spin || !result) return;
+      let vueltas = 0;
+      spin.addEventListener("click", () => {
+        if (spin.disabled) return;
+        spin.disabled = true;
+        spin.textContent = "Girando…";
+        result.textContent = "";
+        vueltas += 1;
+        wheel.style.transform = `rotate(${vueltas * 1440 + 1130}deg)`;
+        window.setTimeout(() => {
+          result.textContent = "Premio: Merienda";
+          spin.textContent = "Ruleta girada";
+        }, 1850);
+      });
+    })();
+  </script>
+</div>

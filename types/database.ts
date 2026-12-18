@@ -7,6 +7,7 @@ type Table<Row, Insert, Update = Partial<Insert>> = {
 
 type CatalogRow = { id: string; nombre: string; activo: boolean; orden: number; created_at: string };
 type CatalogInsert = { id?: string; nombre: string; activo?: boolean; orden?: number };
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type Database = {
   public: {
@@ -41,6 +42,14 @@ export type Database = {
       personal_interno: Table<CatalogRow, CatalogInsert>;
       feriados: Table<{ fecha: string; es_feriado: boolean; creado_por: string | null; created_at: string; updated_at: string }, { fecha: string; es_feriado?: boolean; creado_por?: string | null }>;
       dias_lluviosos: Table<{ fecha: string; created_at: string }, { fecha: string }>;
+      trivias_semanales: Table<
+        { id: string; semana_inicio: string; tiempo_por_pregunta: number; estado: "BORRADOR" | "PUBLICADA"; preguntas: Json; premios: Json; creado_por: string | null; created_at: string; updated_at: string },
+        { id?: string; semana_inicio: string; tiempo_por_pregunta?: number; estado?: "BORRADOR" | "PUBLICADA"; preguntas?: Json; premios?: Json; creado_por?: string | null; updated_at?: string }
+      >;
+      trivia_intentos: Table<
+        { id: string; trivia_id: string; usuario_id: string; iniciado_at: string; pregunta_inicio_at: string; pregunta_actual: number; respuestas: Json; correctas: number; finalizado_at: string | null; premio: string | null; girado_at: string | null },
+        { id?: string; trivia_id: string; usuario_id: string; iniciado_at?: string; pregunta_inicio_at?: string; pregunta_actual?: number; respuestas?: Json; correctas?: number; finalizado_at?: string | null; premio?: string | null; girado_at?: string | null }
+      >;
       feriado_personal: Table<{ fecha: string; personal_id: string; orden: number }, { fecha: string; personal_id: string; orden?: number }>;
       notas_equipo: Table<{ id: string; titulo: string; area_interesada: string; comentario: string; imagen_url: string | null; creado_por: string; created_at: string }, { id?: string; titulo?: string; area_interesada?: string; comentario: string; imagen_url?: string | null; creado_por: string; created_at?: string }>;
       avisos: Table<{ id: string; texto: string; desde: string; hasta: string; creado_por: string; created_at: string }, { id?: string; texto: string; desde: string; hasta: string; creado_por: string; created_at?: string }>;
