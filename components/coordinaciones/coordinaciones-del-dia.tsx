@@ -194,6 +194,7 @@ export function CoordinacionesDelDia({ fecha, tituloFecha }: { fecha: string; ti
   const [errorCustodia, setErrorCustodia] = useState("");
   const [errorCoordinacion, setErrorCoordinacion] = useState("");
   const [eliminandoCoordinacion, setEliminandoCoordinacion] = useState<string | null>(null);
+  const [coordinacionAEliminar, setCoordinacionAEliminar] = useState<Coordinacion | null>(null);
   const [errorOrden, setErrorOrden] = useState("");
   const [errorMapa, setErrorMapa] = useState("");
   const [idArrastrado, setIdArrastrado] = useState<string | null>(null);
@@ -424,11 +425,17 @@ export function CoordinacionesDelDia({ fecha, tituloFecha }: { fecha: string; ti
   }
 
   async function eliminarCaso(coordinacion: Coordinacion) {
-    if (!window.confirm(`¿Querés eliminar la coordinación ${coordinacion.ticket}? Esta acción no se puede deshacer.`)) return;
+    setCoordinacionAEliminar(coordinacion);
+  }
+
+  async function confirmarEliminarCaso() {
+    if (!coordinacionAEliminar) return;
+    const coordinacion = coordinacionAEliminar;
     setErrorCoordinacion("");
     setEliminandoCoordinacion(coordinacion.id);
     try {
       await eliminarCoordinacion(coordinacion.id);
+      setCoordinacionAEliminar(null);
     } catch (cause) {
       setErrorCoordinacion(cause instanceof Error ? cause.message : "No se pudo eliminar la coordinación.");
     } finally {
@@ -625,6 +632,19 @@ export function CoordinacionesDelDia({ fecha, tituloFecha }: { fecha: string; ti
       {mostrarRango && <RangoDialog fecha={fecha} onClose={() => setMostrarRango(false)} />}
       {mostrarNuevaCoordinacion && <NuevaCoordinacionDialog fecha={fecha} valoresIniciales={valoresNuevaCoordinacion} onClose={() => setMostrarNuevaCoordinacion(false)} onGuardado={setValoresNuevaCoordinacion} />}
       {coordinacionEditandoModal && <NuevaCoordinacionDialog fecha={fecha} coordinacionId={coordinacionEditandoModal} onClose={() => setCoordinacionEditandoModal(null)} />}
+      {coordinacionAEliminar && <div className="modal-backdrop coordination-delete-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !eliminandoCoordinacion) setCoordinacionAEliminar(null); }}>
+        <section className="panel modal-card coordination-delete-modal" role="alertdialog" aria-modal="true" aria-labelledby="delete-coordination-title" aria-describedby="delete-coordination-description">
+          <header className="coordination-delete-heading" style={{ display: "flex", alignItems: "center", gap: 14 }}>
+            <span className="coordination-delete-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" style={{ fill: "none", stroke: "currentColor" }}><path d="M10.27 3.92 2.65 17.1A2 2 0 0 0 4.38 20h15.24a2 2 0 0 0 1.73-2.9L13.73 3.92a2 2 0 0 0-3.46 0Z" /><path d="M12 9v4" /><circle cx="12" cy="16.5" r=".7" style={{ fill: "currentColor", stroke: "none" }} /></svg></span>
+            <div><p className="eyebrow">Confirmar eliminación</p><h2 id="delete-coordination-title">¿Eliminar coordinación?</h2></div>
+          </header>
+          <p id="delete-coordination-description">Vas a eliminar el caso <strong>{coordinacionAEliminar.ticket}</strong>. Esta acción no se puede deshacer.</p>
+          <div className="coordination-delete-actions">
+            <button className="button" type="button" disabled={Boolean(eliminandoCoordinacion)} onClick={() => setCoordinacionAEliminar(null)}>Cancelar</button>
+            <button className="button coordination-delete-confirm" type="button" disabled={Boolean(eliminandoCoordinacion)} onClick={() => void confirmarEliminarCaso()}>{eliminandoCoordinacion ? "Eliminando…" : "Eliminar coordinación"}</button>
+          </div>
+        </section>
+      </div>}
     </section>
   );
 }

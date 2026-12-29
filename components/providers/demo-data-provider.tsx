@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { createClient } from "@/lib/supabase/client";
 import type { CatalogOption, ZonaCatalogOption } from "@/lib/demo-data/catalogs";
 
@@ -57,6 +58,21 @@ const DemoContext = createContext<DemoContextValue | null>(null);
 
 function lanzarError(error: { message: string } | null) {
   if (error) throw new Error(error.message);
+}
+
+function normalizarNombreCatalogo(nombre: string) {
+  return nombre.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLocaleLowerCase("es");
+}
+
+function extrasConHuaweiSiCorresponde(coordinacion: NuevaCoordinacion, catalogos: CatalogosDemo) {
+  const zona = catalogos.zonas.find((item) => item.id === coordinacion.zona);
+  const zonaEspecial = zona && ["favorita", "castrol"].includes(normalizarNombreCatalogo(zona.nombre));
+  const huawei = catalogos.extras.find((item) => item.activo !== false && normalizarNombreCatalogo(item.nombre) === "huawei");
+  const agregado = Boolean(zonaEspecial && huawei && !coordinacion.extrasIds.includes(huawei.id));
+  return {
+    extrasIds: agregado && huawei ? [...coordinacion.extrasIds, huawei.id] : coordinacion.extrasIds,
+    agregado,
+  };
 }
 
 function validarTicketDuplicado(coordinaciones: Coordinacion[], cuadrillas: CuadrillaCatalogo[], ticket: string, fecha: string, excluirId?: string) {
@@ -157,6 +173,13 @@ export function DemoDataProvider({ children }: { children: ReactNode }) {
   const [usuarioActual, setUsuarioActual] = useState<UsuarioActual | null>(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [autoExtraAviso, setAutoExtraAviso] = useState(0);
+
+  useEffect(() => {
+    if (!autoExtraAviso) return;
+    const timeout = window.setTimeout(() => setAutoExtraAviso(0), 4500);
+    return () => window.clearTimeout(timeout);
+  }, [autoExtraAviso]);
 
   const cargarDatos = useCallback(async (usuarioId: string, email: string) => {
     const supabase = createClient();
@@ -331,6 +354,7 @@ export function DemoDataProvider({ children }: { children: ReactNode }) {
     validarTicketDuplicadoEnFilas(coordinacionesDelDia ?? [], catalogos.cuadrillas, nueva.ticket, nueva.fecha);
     validarClienteDuplicadoEnFilas(coordinacionesDelDia ?? [], catalogos.cuadrillas, nueva.cliente, nueva.fecha);
     const { data: auth } = await supabase.auth.getUser();
+    const extras = extrasConHuaweiSiCorresponde(nueva, catalogos);
     const orden = coordinaciones.filter((item) => item.fecha === nueva.fecha && item.tercerizadaId === nueva.tercerizadaId && item.cuadrillaId === nueva.cuadrillaId).reduce((mayor, item) => Math.max(mayor, item.orden), -1) + 1;
     const { data, error: insertError } = await supabase.from("coordinaciones").insert({
       fecha: nueva.fecha, ticket: nueva.ticket, cliente: nueva.cliente, tercerizada_id: nueva.tercerizadaId,
@@ -340,12 +364,13 @@ export function DemoDataProvider({ children }: { children: ReactNode }) {
     }).select("id,fecha,ticket,cliente,tercerizada_id,cuadrilla_id,horario_id,tecnologia_id,categoria_id,observaciones,zona_id,estado_id,orden,ubicacion").single();
     lanzarError(insertError);
     if (!data) throw new Error("Supabase no devolvió la coordinación creada.");
-    if (nueva.extrasIds.length) {
-      const { error: extrasError } = await supabase.from("coordinacion_extras").insert(nueva.extrasIds.map((extraId) => ({ coordinacion_id: data.id, extra_id: extraId })));
+    if (extras.extrasIds.length) {
+      const { error: extrasError } = await supabase.from("coordinacion_extras").insert(extras.extrasIds.map((extraId) => ({ coordinacion_id: data.id, extra_id: extraId })));
       lanzarError(extrasError);
     }
-    setCoordinaciones((actuales) => [...actuales, mapearCoordinacion(data, nueva.extrasIds)]);
-  }, [catalogos.cuadrillas, coordinaciones, usuarioEnContexto]);
+    setCoordinaciones((actuales) => [...actuales, mapearCoordinacion(data, extras.extrasIds)]);
+    if (extras.agregado) setAutoExtraAviso((actual) => actual + 1);
+  }, [catalogos, coordinaciones, usuarioEnContexto]);
 
   const actualizarCoordinacion = useCallback(async (id: string, actualizacion: NuevaCoordinacion) => {
     validarTicketDuplicado(coordinaciones, catalogos.cuadrillas, actualizacion.ticket, actualizacion.fecha, id);
@@ -359,6 +384,7 @@ export function DemoDataProvider({ children }: { children: ReactNode }) {
     validarTicketDuplicadoEnFilas(coordinacionesDelDia ?? [], catalogos.cuadrillas, actualizacion.ticket, actualizacion.fecha, id);
     validarClienteDuplicadoEnFilas(coordinacionesDelDia ?? [], catalogos.cuadrillas, actualizacion.cliente, actualizacion.fecha, id);
     const anterior = coordinaciones.find((item) => item.id === id);
+    const extras = extrasConHuaweiSiCorresponde(actualizacion, catalogos);
     const cambiaGrupo = anterior && (anterior.fecha !== actualizacion.fecha || anterior.tercerizadaId !== actualizacion.tercerizadaId || anterior.cuadrillaId !== actualizacion.cuadrillaId);
     const orden = cambiaGrupo
       ? coordinaciones.filter((item) => item.id !== id && item.fecha === actualizacion.fecha && item.tercerizadaId === actualizacion.tercerizadaId && item.cuadrillaId === actualizacion.cuadrillaId).reduce((mayor, item) => Math.max(mayor, item.orden), -1) + 1
@@ -373,12 +399,13 @@ export function DemoDataProvider({ children }: { children: ReactNode }) {
     lanzarError(updateError);
     const { error: removeExtrasError } = await supabase.from("coordinacion_extras").delete().eq("coordinacion_id", id);
     lanzarError(removeExtrasError);
-    if (actualizacion.extrasIds.length) {
-      const { error: extrasError } = await supabase.from("coordinacion_extras").insert(actualizacion.extrasIds.map((extraId) => ({ coordinacion_id: id, extra_id: extraId })));
+    if (extras.extrasIds.length) {
+      const { error: extrasError } = await supabase.from("coordinacion_extras").insert(extras.extrasIds.map((extraId) => ({ coordinacion_id: id, extra_id: extraId })));
       lanzarError(extrasError);
     }
-    setCoordinaciones((actuales) => actuales.map((item) => item.id === id ? { ...actualizacion, id, orden } : item));
-  }, [catalogos.cuadrillas, coordinaciones]);
+    setCoordinaciones((actuales) => actuales.map((item) => item.id === id ? { ...actualizacion, extrasIds: extras.extrasIds, id, orden } : item));
+    if (extras.agregado) setAutoExtraAviso((actual) => actual + 1);
+  }, [catalogos, coordinaciones]);
 
   const asignarCoordinaciones = useCallback(async (ids: string[], cuadrillaId: string) => {
     if (ids.length === 0) throw new Error("Seleccioná al menos un caso.");
@@ -611,7 +638,14 @@ export function DemoDataProvider({ children }: { children: ReactNode }) {
   }), [coordinaciones, fechasConCoordinaciones, custodias, rangos, errorRangos, feriados, diasLluviosos, marcarDiaLluvioso, catalogos, rolDemo, rolAutenticado, usuarioActual, usuarioEnContexto, seleccionarUsuarioContexto, ready, error,
     crearCoordinacion, actualizarCoordinacion, asignarCoordinaciones, moverCoordinacionesAFecha, moverCoordinacion, eliminarCoordinacion, reordenarCoordinaciones, crearSolicitudCustodia, eliminarSolicitudCustodia, guardarRangos, guardarFeriado, quitarFeriado, guardarCatalogo]);
 
-  return <DemoContext.Provider value={value}>{children}</DemoContext.Provider>;
+  return <DemoContext.Provider value={value}>
+    {children}
+    {autoExtraAviso > 0 && typeof document !== "undefined" && createPortal(<div className="automatic-extra-toast" role="status" aria-live="polite">
+      <span className="automatic-extra-toast-icon" aria-hidden="true">✓</span>
+      <span className="automatic-extra-toast-copy"><strong>Extra agregado</strong><span>Se agregó el extra “Huawei” de forma automática.</span></span>
+      <button className="automatic-extra-toast-close" type="button" onClick={() => setAutoExtraAviso(0)} aria-label="Cerrar aviso">×</button>
+    </div>, document.body)}
+  </DemoContext.Provider>;
 }
 
 export function useCoordinacionesDemo() {

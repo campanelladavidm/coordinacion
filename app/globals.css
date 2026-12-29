@@ -2210,3 +2210,30 @@ html[data-theme="light"] .nav-sublink.active { border-left-color: #6f9fc3; }
   .sidebar-utility-row .theme-toggle.theme-toggle-switch { display: flex !important; width: 46px; }
   .sidebar-utility-row .theme-toggle-switch.theme-is-dark::before { transform: translateX(19px); }
 }
+.automatic-extra-toast { position: fixed; z-index: 1200; top: 24px; right: 24px; bottom: auto; display: grid; width: min(390px, calc(100vw - 32px)); grid-template-columns: 38px minmax(0, 1fr) 28px; align-items: center; gap: 12px; padding: 15px 14px; border: 1px solid #315775; border-left: 3px solid #55baff; border-radius: 12px; background: #0d1c2d; box-shadow: 0 16px 46px rgb(0 0 0 / 38%), 0 0 22px rgb(65 158 219 / 8%); color: #dbeafa; animation: automatic-extra-toast-in .24s cubic-bezier(.2,.8,.2,1) both; }
+.automatic-extra-toast-icon { display: grid; width: 36px; height: 36px; place-items: center; border: 1px solid #2e668e; border-radius: 50%; background: #123450; color: #86d3ff; font-size: 19px; font-weight: 700; }
+.automatic-extra-toast-copy { display: grid; gap: 4px; }
+.automatic-extra-toast-copy strong { color: #f2f7fc; font-size: 13px; font-weight: 650; }
+.automatic-extra-toast-copy > span { color: #a9bfd3; font-size: 12px; line-height: 1.4; }
+.automatic-extra-toast-close { display: grid; width: 27px; height: 27px; place-items: center; border: 1px solid transparent; border-radius: 6px; background: transparent; color: #91a9bf; cursor: pointer; font: inherit; font-size: 19px; line-height: 1; }
+.automatic-extra-toast-close:hover, .automatic-extra-toast-close:focus-visible { border-color: #315775; outline: 0; background: #142b40; color: #e0effc; }
+.coordination-delete-backdrop { z-index: 160; }
+.coordination-delete-modal { display: grid; gap: 18px; width: min(100%, 470px); padding: 26px; }
+.coordination-delete-heading { display: flex; align-items: center; gap: 14px; }
+.coordination-delete-icon { display: grid; width: 46px; height: 46px; flex: 0 0 46px; place-items: center; border: 1px solid #76504a; border-radius: 14px; background: #322522; color: #ffc08d; }
+.coordination-delete-icon svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
+.coordination-delete-modal .eyebrow { margin: 0 0 5px; }
+.coordination-delete-modal h2 { margin: 0; color: #edf4fc; font-size: 20px; font-weight: 650; line-height: 1.25; }
+.coordination-delete-modal > p { margin: 0; color: #aebfd0; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+.coordination-delete-modal > p strong { color: #e7f1fb; }
+.coordination-delete-actions { display: flex; width: 100%; justify-content: flex-end; gap: 10px; border-top: 1px solid #20364c; margin-top: 1px; padding-top: 16px; }
+.coordination-delete-confirm { border-color: #85464b; background: #642c35; color: #ffe5e2; }
+.coordination-delete-confirm:hover:not(:disabled) { border-color: #a9575d; background: #78323c; }
+.coordination-delete-actions button:disabled { cursor: wait; opacity: .6; }
+html[data-theme="light"] .coordination-delete-modal h2 { color: #23364a; }
+html[data-theme="light"] .coordination-delete-modal > p { color: #526980; }
+html[data-theme="light"] .coordination-delete-modal > p strong { color: #23364a; }
+html[data-theme="light"] .coordination-delete-actions { border-top-color: #d8e2eb; }
+@keyframes automatic-extra-toast-in { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@media (max-width: 600px) { .automatic-extra-toast { top: 16px; right: 16px; bottom: auto; } }
+@media (prefers-reduced-motion: reduce) { .automatic-extra-toast { animation: none; } }
